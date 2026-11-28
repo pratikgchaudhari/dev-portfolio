@@ -20,8 +20,9 @@
     </section>
     <section id="about" class="about"><p class="eyebrow">About</p>
         <div><h2>From classrooms to capital markets.</h2>
-            <p>I started building education software in 2014. Since then, I’ve worked on forest-rights applications, digital lending, and trading platforms—moving from writing individual features to leading teams and upgrading complex systems.</p>
-            <p>Java and Spring Boot are my main tools, with Go, React, and Vue also in my toolkit.</p></div>
+            <p>I’ve been building software since 2014: education portals, government platforms for forest rights and public health, credit-card onboarding, merchant screening, and now trading systems. Along the way, I went from writing single features to owning designs end to end and leading teams of up to nine engineers.</p>
+            <p>I work across the stack, with Spring Boot on the backend and React or Vue on the frontend. Java is my main language, and I reach for Go, Python, or Kotlin when a problem calls for them. I’m at home with SQL and MongoDB, and with microservices and monoliths alike.</p>
+            <p>AI tools such as GitHub Copilot and Claude Code help me ship faster and raise code quality, which leaves more time for sound architecture and the hard problems.</p></div>
     </section>
     <section aria-labelledby="journey-heading">
         <div class="journey-section-heading">
@@ -33,81 +34,83 @@
                 <div class="journey-date"><span>2025–Present</span><small>CHAPTER 07</small></div>
                 <article class="journey-card"><p class="journey-company">Nasdaq <span class="present-label">Current</span>
                 </p>
-                    <h3>Making room for more trades</h3>
+                    <h3>Keeping trades in sync</h3>
                     <p class="journey-role">Senior Software Engineer · April 2025–Present · Mumbai</p>
-                    <p>At Nasdaq, I work on the details behind a trading platform: Calypso workflows, integrations, and upgrades for financial institutions.</p>
+                    <p>At Nasdaq, I build on the Calypso trading platform for banks: accounting feeds, near-real-time fee updates, REST APIs for lien workflows, and version upgrades.</p>
                     <ul>
-                        <li>Enabled Calypso to process 30,000 additional Equity and FX trades a day, supporting a legacy-system migration.
+                        <li>Delivered accounting feeds for about 30,000 trades a day, so a bank could report on trades settled in Calypso instead of its legacy system.
                         </li>
-                        <li>Built SQL comparison tools and tests to verify queries across 120 migrated classes.
+                        <li>Built a SQL comparison utility and JUnit tests that confirmed query results stayed unchanged across 120 classes in a Calypso V17 → V18 migration.
                         </li>
-                        <li>Raised test coverage from 0% to 77% on another upgrade.</li>
+                        <li>Audited 117 custom classes on another upgrade and raised test coverage from 0% to 77%.</li>
                     </ul>
-                    <p class="journey-stack">Java 17 / 21 · Spring Boot · Oracle · Postgres · ActiveMQ</p></article>
+                    <p class="journey-stack">Java 17 / 21 · Spring Boot · Oracle · PostgreSQL · ActiveMQ · Datadog</p></article>
             </li>
             <li class="journey-step " id="chapter-6">
                 <div class="journey-date"><span>2024–2025</span><small>CHAPTER 06</small></div>
                 <article class="journey-card"><p class="journey-company">EPAM Systems</p>
                     <h3>Faster merchant screening</h3>
                     <p class="journey-role">Senior Software Engineer · July 2024–April 2025 · Mumbai</p>
-                    <p>On Mastercard’s MATCH PRO, my focus was faster APIs, consistent data, and stronger privacy controls for merchant screening.</p>
+                    <p>On a merchant-screening platform, I focused on faster APIs, consistent data, and each market’s privacy rules.</p>
                     <ul>
-                        <li>Cut Add Merchants API response time by 23% by caching master data.
+                        <li>Cut Add Merchants API response time by 23% by serving master data from a cache.
                         </li>
-                        <li>Improved consistency between database updates and Solr operations; assessed rate limiting and stack upgrades.
+                        <li>Made the merchant-import job update the database and Solr index in a single transaction, reducing data inconsistencies.
                         </li>
+                        <li>Scoped the upgrade to Java 17, Spring Boot 3, and Node.js 21, and prototyped API rate limiting.</li>
                     </ul>
-                    <p class="journey-stack">Java · Spring Boot · React · Oracle · Solr · Azure</p></article>
+                    <p class="journey-stack">Java 11 · Spring Boot · React · Oracle · Solr · Cloud Foundry</p></article>
             </li>
             <li class="journey-step " id="chapter-5">
                 <div class="journey-date"><span>2021–2024</span><small>CHAPTER 05</small></div>
                 <article class="journey-card"><p class="journey-company">Thoughtworks</p>
-                    <h3>Lending at scale</h3>
+                    <h3>Credit cards at scale</h3>
                     <p class="journey-role">Senior Consultant – Developer · September 2021–July 2024 · Mumbai</p>
-                    <p>At Axis Bank’s mAXImus, I worked on the path from application to credit-card onboarding, within a core platform spanning 13 products and 62 customer journeys.</p>
+                    <p>I built credit-card onboarding for customers arriving through partners such as Google Pay and Airtel, then optimised a core platform spanning 13 products and 62 customer journeys.</p>
                     <ul>
-                        <li>Built a partner-onboarding framework handling 300,000 applications a month.</li>
-                        <li>Reduced database size by 30.86% and halved a cleanup job’s runtime for 1.2 million stale records.
+                        <li>Built five services that handle 300,000 applications a month: 7.2 million applications and 600,000 approvals since January 2022.</li>
+                        <li>Shrank the database by 30.86% (42.35 GB to 29.28 GB) and added TTL indexes for automatic cleanup.
                         </li>
-                        <li>Explored Spring WebFlux and Netty by building a Java event loop.</li>
+                        <li>Cleared 1.2 million stale records with scheduled jobs, then halved their runtime.</li>
                     </ul>
-                    <p class="journey-stack">Java · Kotlin · Spring WebFlux · Kafka · MongoDB · Kubernetes</p></article>
+                    <p class="journey-stack">Java · Kotlin · Spring WebFlux · Kafka · MongoDB · Kubernetes · AWS</p></article>
             </li>
             <li class="journey-step " id="chapter-4">
                 <div class="journey-date"><span>2018–2021</span><small>CHAPTER 04</small></div>
                 <article class="journey-card"><p class="journey-company">MKCL</p>
                     <h3>Public services, real deadlines</h3>
                     <p class="journey-role">Senior Software Engineer · October 2018–September 2021 · Mumbai</p>
-                    <p>Building MP Vanmitra, a platform for forest-rights applications in Madhya Pradesh, took me from solo contributor to team lead. A later project brought a very different challenge: a one-week deadline.</p>
+                    <p>Building MP Vanmitra, a platform for forest-rights applications in Madhya Pradesh, took me from sole developer to team lead. A later project brought a very different challenge: a one-week deadline.</p>
                     <ul>
-                        <li>The platform supported nearly 200,000 individual and 28,000 community forest-rights titles.
+                        <li>Architected its microservices in Go, Java, and Python; the platform supported nearly 200,000 individual and 28,000 community forest-rights titles.
                         </li>
-                        <li>Led part of a nine-person team that delivered a COVID-19 surveillance portal for Pune in one week.
+                        <li>Owned part of a COVID-19 surveillance portal for Pune that a nine-person team shipped in one week, mapping hotspots and treatment centres.
                         </li>
                     </ul>
-                    <p class="journey-stack">Go · Java · Python · Vue.js · MongoDB</p></article>
+                    <p class="journey-stack">Go · Java · Python · Vue.js · Echo · MongoDB · PostgreSQL</p></article>
             </li>
             <li class="journey-step " id="chapter-3">
-                <div class="journey-date"><span>2016–2018</span><small>CHAPTER 03</small></div>
+                <div class="journey-date"><span>2015–2018</span><small>CHAPTER 03</small></div>
                 <article class="journey-card"><p class="journey-company">MKCL</p>
                     <h3>Behind the scenes of online exams</h3>
-                    <p class="journey-role">Software Engineer · October 2016–October 2018 · Mumbai</p>
-                    <p>Online exams leave a trail of screenshots and recordings. For MKCL ERA, I built the tools to collect, package, and archive them.</p>
+                    <p class="journey-role">Software Engineer · October 2015–October 2018 · Mumbai</p>
+                    <p>Online exams leave a trail of screenshots and recordings. For the MKCL ERA e-learning platform, I built the tools to collect, package, and archive them for proctoring.</p>
                     <ul>
-                        <li>Built ERA Helper in Go to collect screenshots and recordings.</li>
+                        <li>Built ERA Helper in Go to capture learner screenshots and screen recordings.</li>
                         <li>Built ERA Archiver to package recordings into 1 GB files and store them in AWS S3 Deep Archive.
                         </li>
+                        <li>Maintained the platform: an Electron client with local centre servers syncing from HQ across AWS and on-premises.</li>
                     </ul>
-                    <p class="journey-stack">Go · Echo · Vue.js · MongoDB · AWS</p></article>
+                    <p class="journey-stack">Go · Echo · Vue.js · Electron · MongoDB · AWS</p></article>
             </li>
             <li class="journey-step " id="chapter-2">
-                <div class="journey-date"><span>2014–2016</span><small>CHAPTER 02</small></div>
+                <div class="journey-date"><span>2014–2015</span><small>CHAPTER 02</small></div>
                 <article class="journey-card"><p class="journey-company">MKCL</p>
                     <h3>The first production systems</h3>
-                    <p class="journey-role">Trainee Software Engineer → Software Engineer · Pune</p>
-                    <p>My career began with the Saksham Haryana Education Portal, launched in April 2015. I built its registration, promotion, transfer, and timetable modules.</p>
+                    <p class="journey-role">Trainee Software Engineer · October 2014–October 2015 · Pune</p>
+                    <p>My career began with the Saksham Haryana Education Portal, launched in April 2015. I delivered its employee registration, promotion and transfer, and timetable modules.</p>
                     <ul>
-                        <li>The platform manages 100,000 students and up to 200,000 employees each year.
+                        <li>The platform manages the yearly lifecycle of about 100,000 students and up to 200,000 employees.
                         </li>
                     </ul>
                     <p class="journey-stack">Java · Spring MVC · JSP · MySQL</p></article>

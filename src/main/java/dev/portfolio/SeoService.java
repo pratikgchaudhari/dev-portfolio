@@ -78,7 +78,7 @@ public class SeoService {
 
     public Metadata home() {
         String title = name + " — " + role;
-        String description = "Meet " + name + ", a software engineer in Mumbai. Explore a career from education to capital markets, plus articles on Java, Spring Boot, and the web.";
+        String description = "Meet " + name + ", a full-stack software engineer in Mumbai. Explore a career from education to capital markets, plus articles on Java, Spring Boot, and the web.";
         var profile = page("ProfilePage", "/", title, description);
         profile.put("mainEntity", person());
         return metadata(title, description, "/", "website", null, profile);
