@@ -1,5 +1,19 @@
 package dev.portfolio;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,27 +26,19 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.util.HtmlUtils;
 
-import java.net.URI;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.regex.Pattern;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-
-@SpringBootTest(properties = {"portfolio.posts-per-page=2", "portfolio.site-url=https://notnullpratik.dev",
-        "portfolio.indexing-enabled=true"})
+@SpringBootTest(
+        properties = {
+            "portfolio.posts-per-page=2",
+            "portfolio.site-url=https://notnullpratik.dev",
+            "portfolio.indexing-enabled=true"
+        })
 @AutoConfigureMockMvc
 class ArticleSearchTests extends DatabaseTestSupport {
-    @TempDir static Path postsDirectory;
-    @Autowired MockMvc mvc;
+    @TempDir
+    static Path postsDirectory;
+
+    @Autowired
+    MockMvc mvc;
 
     @DynamicPropertySource
     static void contentDirectory(DynamicPropertyRegistry registry) {
@@ -48,10 +54,22 @@ class ArticleSearchTests extends DatabaseTestSupport {
 
     @Test
     void matchesEveryTermAcrossFieldsIgnoringCaseAccentsAndExtraWhitespace() throws Exception {
-        writePost("complete", "Café collections", "2020-01-01", "A practical reference", "Java",
-                "Concurrent queues with `Map.compute`.", false);
-        writePost("partial", "Café collections", "2020-01-02", "A practical reference", "Java",
-                "Sequential lists only.", false);
+        writePost(
+                "complete",
+                "Café collections",
+                "2020-01-01",
+                "A practical reference",
+                "Java",
+                "Concurrent queues with `Map.compute`.",
+                false);
+        writePost(
+                "partial",
+                "Café collections",
+                "2020-01-02",
+                "A practical reference",
+                "Java",
+                "Sequential lists only.",
+                false);
 
         assertPosts(search("  CAFE\t java  \n PRACT  concur  map.compute  "), "complete");
         assertPosts(search("CAFE concurrent missing"));
@@ -59,13 +77,26 @@ class ArticleSearchTests extends DatabaseTestSupport {
 
     @Test
     void treatsPunctuationLiterallyAndIncludesCodeInSearchableContent() throws Exception {
-        writePost("code", "Pattern examples", "2020-01-01", "Language examples", "Programming", """
+        writePost(
+                "code",
+                "Pattern examples",
+                "2020-01-01",
+                "Language examples",
+                "Programming",
+                """
                 ```cpp
                 C++ uses a literal a.* pattern here.
                 ```
-                """, false);
-        writePost("other", "Pattern alternatives", "2020-01-02", "Language examples", "Programming",
-                "CCCC and abc are different strings.", false);
+                """,
+                false);
+        writePost(
+                "other",
+                "Pattern alternatives",
+                "2020-01-02",
+                "Language examples",
+                "Programming",
+                "CCCC and abc are different strings.",
+                false);
 
         assertPosts(search("C++ a.*"), "code");
         assertPosts(search("[unterminated"));
@@ -73,11 +104,18 @@ class ArticleSearchTests extends DatabaseTestSupport {
 
     @Test
     void searchesVisibleMarkdownWithoutMatchingLinkDestinationsOrMarkup() throws Exception {
-        writePost("linked", "Useful reading", "2020-01-01", "Reference material", "Notes", """
+        writePost(
+                "linked",
+                "Useful reading",
+                "2020-01-01",
+                "Reference material",
+                "Notes",
+                """
                 ## A **readable** heading
                 [Documentation](https://hiddenhost.example/destinationtoken)
                 ![Helpful diagram](https://images.example/hiddenimage.png)
-                """, false);
+                """,
+                false);
 
         assertPosts(search("readable Documentation"), "linked");
         assertPosts(search("destinationtoken"));
@@ -100,8 +138,14 @@ class ArticleSearchTests extends DatabaseTestSupport {
     @Test
     void filtersPublishedMatchesBeforePaginationAndReflectsMarkdownChanges() throws Exception {
         for (int i = 1; i <= 3; i++) {
-            writePost("match-" + i, "Queue example " + i, "2020-01-0" + i,
-                    "Useful examples", "Java", "Article body.", false);
+            writePost(
+                    "match-" + i,
+                    "Queue example " + i,
+                    "2020-01-0" + i,
+                    "Useful examples",
+                    "Java",
+                    "Article body.",
+                    false);
         }
         writePost("unrelated", "An unrelated title", "2022-01-01", "Other work", "Notes", "Article body.", false);
         writePost("draft", "Queue draft", "2023-01-01", "Useful examples", "Java", "Article body.", true);
@@ -109,7 +153,9 @@ class ArticleSearchTests extends DatabaseTestSupport {
 
         var first = search("queue");
         assertPosts(first, "match-3", "match-2");
-        assertThat(first.getModelAndView().getModel()).containsEntry("totalPosts", 3).containsEntry("totalPages", 2);
+        assertThat(first.getModelAndView().getModel())
+                .containsEntry("totalPosts", 3)
+                .containsEntry("totalPages", 2);
         assertPosts(search("queue", 2), "match-1");
 
         writePost("match-3", "Changed topic", "2020-01-03", "Other work", "Notes", "Different body.", false);
@@ -140,7 +186,8 @@ class ArticleSearchTests extends DatabaseTestSupport {
         var empty = search("unfindable");
         assertPosts(empty);
         assertThat(empty.getModelAndView().getModel()).containsEntry("totalPosts", 0);
-        assertThat(html(empty)).containsIgnoringCase("No articles")
+        assertThat(html(empty))
+                .containsIgnoringCase("No articles")
                 .doesNotContain("No articles yet.", "aria-label=\"Article pagination", "class=\"post-row\"");
         assertThat(searchInput(html(empty)).get("value")).isEqualTo("unfindable");
 
@@ -169,16 +216,26 @@ class ArticleSearchTests extends DatabaseTestSupport {
         assertThat(rendered).doesNotContain("<script>alert(1)</script>");
         assertThat(searchInput(rendered)).containsEntry("type", "search").containsEntry("value", query);
 
-        var forms = Pattern.compile("<form\\b[^>]*>(.*?)</form>", Pattern.DOTALL).matcher(rendered).results()
-                .filter(match -> match.group(1).contains("name=\"q\"")).toList();
+        var forms = Pattern.compile("<form\\b[^>]*>(.*?)</form>", Pattern.DOTALL)
+                .matcher(rendered)
+                .results()
+                .filter(match -> match.group(1).contains("name=\"q\""))
+                .toList();
         assertThat(forms).hasSize(1);
-        assertThat(attributes(forms.get(0).group())).containsEntry("method", "get").containsEntry("action", "/blog");
+        assertThat(attributes(forms.get(0).group()))
+                .containsEntry("method", "get")
+                .containsEntry("action", "/blog");
         assertThat(forms.get(0).group(1)).doesNotContain("name=\"page\"");
 
-        var links = Pattern.compile("<a\\b[^>]*>").matcher(rendered).results().map(match -> attributes(match.group()))
-                .filter(attrs -> List.of("prev", "next").contains(attrs.getOrDefault("rel", ""))).toList();
+        var links = Pattern.compile("<a\\b[^>]*>")
+                .matcher(rendered)
+                .results()
+                .map(match -> attributes(match.group()))
+                .filter(attrs -> List.of("prev", "next").contains(attrs.getOrDefault("rel", "")))
+                .toList();
         assertThat(links).hasSize(4);
-        assertThat(links.stream().filter(link -> "prev".equals(link.get("rel"))).count()).isEqualTo(2);
+        assertThat(links.stream().filter(link -> "prev".equals(link.get("rel"))).count())
+                .isEqualTo(2);
         for (var link : links) {
             var uri = URI.create(link.get("href"));
             assertThat(uri.getPath()).isEqualTo("/blog");
@@ -193,8 +250,7 @@ class ArticleSearchTests extends DatabaseTestSupport {
     @Test
     void searchPagesHaveNormalizedSelfCanonicalsAreNoindexAndStayOutOfTheSitemap() throws Exception {
         for (int i = 1; i <= 3; i++) {
-            writePost("result-" + i, "Café C++ &", "2020-01-0" + i,
-                    "A reference", "Notes", "Article body.", false);
+            writePost("result-" + i, "Café C++ &", "2020-01-0" + i, "A reference", "Notes", "Article body.", false);
         }
         for (int page : List.of(1, 2)) {
             String rendered = html(search("  café   C++ &  ", page));
@@ -209,9 +265,13 @@ class ArticleSearchTests extends DatabaseTestSupport {
             else assertThat(params).containsEntry("page", "2");
             assertThat(searchInput(rendered).get("value")).isEqualTo("café C++ &");
         }
-        String sitemap = mvc.perform(get("/sitemap.xml")).andExpect(status().isOk()).andReturn()
-                .getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(sitemap).doesNotContain("?q=", "&amp;q=", "noindex")
+        String sitemap = mvc.perform(get("/sitemap.xml"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(sitemap)
+                .doesNotContain("?q=", "&amp;q=", "noindex")
                 .contains("https://notnullpratik.dev/blog?page=2", "https://notnullpratik.dev/blog/result-1");
     }
 
@@ -221,7 +281,9 @@ class ArticleSearchTests extends DatabaseTestSupport {
 
     private MvcResult search(String query, int page) throws Exception {
         return mvc.perform(get("/blog").param("q", query).param("page", Integer.toString(page)))
-                .andExpect(status().isOk()).andExpect(view().name("blog")).andReturn();
+                .andExpect(status().isOk())
+                .andExpect(view().name("blog"))
+                .andReturn();
     }
 
     private void assertPosts(MvcResult result, String... slugs) {
@@ -234,18 +296,31 @@ class ArticleSearchTests extends DatabaseTestSupport {
     }
 
     private Map<String, String> searchInput(String html) {
-        return Pattern.compile("<input\\b[^>]*>").matcher(html).results().map(match -> attributes(match.group()))
-                .filter(attrs -> "q".equals(attrs.get("name"))).findFirst().orElseThrow();
+        return Pattern.compile("<input\\b[^>]*>")
+                .matcher(html)
+                .results()
+                .map(match -> attributes(match.group()))
+                .filter(attrs -> "q".equals(attrs.get("name")))
+                .findFirst()
+                .orElseThrow();
     }
 
     private String canonical(String html) {
-        return Pattern.compile("<link\\b[^>]*>").matcher(html).results().map(match -> attributes(match.group()))
-                .filter(attrs -> "canonical".equals(attrs.get("rel"))).findFirst().orElseThrow().get("href");
+        return Pattern.compile("<link\\b[^>]*>")
+                .matcher(html)
+                .results()
+                .map(match -> attributes(match.group()))
+                .filter(attrs -> "canonical".equals(attrs.get("rel")))
+                .findFirst()
+                .orElseThrow()
+                .get("href");
     }
 
     private Map<String, String> attributes(String html) {
         Map<String, String> result = new LinkedHashMap<>();
-        Pattern.compile("([\\w:-]+)=\"([^\"]*)\"").matcher(html).results()
+        Pattern.compile("([\\w:-]+)=\"([^\"]*)\"")
+                .matcher(html)
+                .results()
                 .forEach(match -> result.put(match.group(1), HtmlUtils.htmlUnescape(match.group(2))));
         return result;
     }
@@ -255,16 +330,20 @@ class ArticleSearchTests extends DatabaseTestSupport {
         if (uri.getRawQuery() != null) {
             for (String pair : uri.getRawQuery().split("&")) {
                 String[] parts = pair.split("=", 2);
-                result.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                result.put(
+                        URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
                         URLDecoder.decode(parts.length == 2 ? parts[1] : "", StandardCharsets.UTF_8));
             }
         }
         return result;
     }
 
-    private void writePost(String slug, String title, String date, String summary, String tag,
-                           String body, boolean draft) throws Exception {
-        Files.writeString(postsDirectory.resolve(slug + ".md"), """
+    private void writePost(
+            String slug, String title, String date, String summary, String tag, String body, boolean draft)
+            throws Exception {
+        Files.writeString(
+                postsDirectory.resolve(slug + ".md"),
+                """
                 ---
                 title: %s
                 date: %s
@@ -273,6 +352,7 @@ class ArticleSearchTests extends DatabaseTestSupport {
                 draft: %s
                 ---
                 %s
-                """.formatted(title, date, summary, tag, draft, body));
+                """
+                        .formatted(title, date, summary, tag, draft, body));
     }
 }

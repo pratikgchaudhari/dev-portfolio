@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <script src="/theme.js"></script>
+    <script src="/api.js" defer></script>
     <title th:text="${seo.title}"></title>
     <meta name="description" th:content="${seo.description}">
     <meta name="author" th:content="${name}">
@@ -21,7 +22,7 @@
     <meta th:if="${seo.imageUrl != null}" property="og:image:type" content="image/png">
     <meta th:if="${seo.imageUrl != null}" property="og:image:alt" th:content="${seo.imageAlt}">
     <meta name="twitter:card" th:content="${seo.imageUrl != null ? 'summary_large_image' : 'summary'}">
-    <meta name="twitter:creator" content="@pratikc_89">
+    <meta name="twitter:creator" th:content="${social.xHandle}">
     <meta name="twitter:title" th:content="${seo.title}">
     <meta name="twitter:description" th:content="${seo.description}">
     <meta th:if="${seo.imageUrl != null}" name="twitter:image" th:content="${seo.imageUrl}">
@@ -47,13 +48,15 @@
 </a>
 <header th:fragment="header"><a class="skip" href="#main">Skip to content</a>
     <div class="shell nav"><a th:replace="~{fragments :: brandLogo}"></a>
-        <nav aria-label="Main navigation"><a href="/" th:classappend="${page == 'home'} ? 'active'"
-                                             th:attr="aria-current=${page == 'home' ? 'page' : null}">Home</a><a
-                href="/blog" th:classappend="${page == 'blog'} ? 'active'"
-                th:attr="aria-current=${page == 'blog' ? 'page' : null}">Writing</a><a href="/books"
-                                                                                       th:classappend="${page == 'books'} ? 'active'"
-                                                                                       th:attr="aria-current=${page == 'books' ? 'page' : null}">Bookshelf</a><a
-                href="/#about">About</a></nav>
+        <nav aria-label="Main navigation">
+            <a href="/" th:classappend="${page == 'home'} ? 'active'"
+               th:attr="aria-current=${page == 'home' ? 'page' : null}">Home</a>
+            <a href="/blog" th:classappend="${page == 'blog'} ? 'active'"
+               th:attr="aria-current=${page == 'blog' ? 'page' : null}">Writing</a>
+            <a href="/books" th:classappend="${page == 'books'} ? 'active'"
+               th:attr="aria-current=${page == 'books' ? 'page' : null}">Bookshelf</a>
+            <a href="/#about">About</a>
+        </nav>
         <button th:replace="~{fragments :: themeToggle}"></button>
     </div>
 </header>
@@ -68,9 +71,9 @@
     <span data-theme-label>Dark</span>
 </button>
 <nav th:fragment="socialLinks" class="social-links" aria-label="My social profiles">
-    <a class="action-link" href="https://x.com/pratikc_89" target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>
-    <a class="action-link" href="https://github.com/pratikgchaudhari" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-    <a class="action-link" href="https://www.linkedin.com/in/pratik-chaudhari-71ba37a1/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+    <a class="action-link" th:href="${social.x}" target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>
+    <a class="action-link" th:href="${social.github}" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    <a class="action-link" th:href="${social.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
 </nav>
 <footer th:fragment="footer" class="shell">
     <div class="footer-meta">

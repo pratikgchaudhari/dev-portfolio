@@ -1,0 +1,95 @@
+{
+  "chapters": [
+    {
+      "dates": "2025–Present",
+      "company": "Nasdaq",
+      "current": true,
+      "title": "Keeping trades in sync",
+      "role": "Senior Software Engineer · April 2025–Present · Mumbai",
+      "summary": "At Nasdaq, I build on the Calypso trading platform for banks: accounting feeds, near-real-time fee updates, REST APIs for lien workflows, and version upgrades.",
+      "highlights": [
+        "Delivered accounting feeds for about 30,000 trades a day, so a bank could report on trades settled in Calypso instead of its legacy system.",
+        "Built a SQL comparison utility and JUnit tests that confirmed query results stayed unchanged across 120 classes in a Calypso V17 → V18 migration.",
+        "Audited 117 custom classes on another upgrade and raised test coverage from 0% to 77%."
+      ],
+      "stack": "Java 17 / 21 · Spring Boot · Oracle · PostgreSQL · ActiveMQ · Datadog"
+    },
+    {
+      "dates": "2024–2025",
+      "company": "EPAM Systems",
+      "current": false,
+      "title": "Faster merchant screening",
+      "role": "Senior Software Engineer · July 2024–April 2025 · Mumbai",
+      "summary": "On a merchant-screening platform, I focused on faster APIs, consistent data, and each market’s privacy rules.",
+      "highlights": [
+        "Cut Add Merchants API response time by 23% by serving master data from a cache.",
+        "Made the merchant-import job update the database and Solr index in a single transaction, reducing data inconsistencies.",
+        "Scoped the upgrade to Java 17, Spring Boot 3, and Node.js 21, and prototyped API rate limiting."
+      ],
+      "stack": "Java 11 · Spring Boot · React · Oracle · Solr · Cloud Foundry"
+    },
+    {
+      "dates": "2021–2024",
+      "company": "Thoughtworks",
+      "current": false,
+      "title": "Credit cards at scale",
+      "role": "Senior Consultant – Developer · September 2021–July 2024 · Mumbai",
+      "summary": "I built credit-card onboarding for customers arriving through partners such as Google Pay and Airtel, then optimised a core platform spanning 13 products and 62 customer journeys.",
+      "highlights": [
+        "Built five services that handle 300,000 applications a month: 7.2 million applications and 600,000 approvals since January 2022.",
+        "Shrank the database by 30.86% (42.35 GB to 29.28 GB) and added TTL indexes for automatic cleanup.",
+        "Cleared 1.2 million stale records with scheduled jobs, then halved their runtime."
+      ],
+      "stack": "Java · Kotlin · Spring WebFlux · Kafka · MongoDB · Kubernetes · AWS"
+    },
+    {
+      "dates": "2018–2021",
+      "company": "MKCL",
+      "current": false,
+      "title": "Public services, real deadlines",
+      "role": "Senior Software Engineer · October 2018–September 2021 · Mumbai",
+      "summary": "Building MP Vanmitra, a platform for forest-rights applications in Madhya Pradesh, took me from sole developer to team lead. A later project brought a very different challenge: a one-week deadline.",
+      "highlights": [
+        "Architected its microservices in Go, Java, and Python; the platform supported nearly 200,000 individual and 28,000 community forest-rights titles.",
+        "Owned part of a COVID-19 surveillance portal for Pune that a nine-person team shipped in one week, mapping hotspots and treatment centres."
+      ],
+      "stack": "Go · Java · Python · Vue.js · Echo · MongoDB · PostgreSQL"
+    },
+    {
+      "dates": "2015–2018",
+      "company": "MKCL",
+      "current": false,
+      "title": "Behind the scenes of online exams",
+      "role": "Software Engineer · October 2015–October 2018 · Mumbai",
+      "summary": "Online exams leave a trail of screenshots and recordings. For the MKCL ERA e-learning platform, I built the tools to collect, package, and archive them for proctoring.",
+      "highlights": [
+        "Built ERA Helper in Go to capture learner screenshots and screen recordings.",
+        "Built ERA Archiver to package recordings into 1 GB files and store them in AWS S3 Deep Archive.",
+        "Maintained the platform: an Electron client with local centre servers syncing from HQ across AWS and on-premises."
+      ],
+      "stack": "Go · Echo · Vue.js · Electron · MongoDB · AWS"
+    },
+    {
+      "dates": "2014–2015",
+      "company": "MKCL",
+      "current": false,
+      "title": "The first production systems",
+      "role": "Trainee Software Engineer · October 2014–October 2015 · Pune",
+      "summary": "My career began with the Saksham Haryana Education Portal, launched in April 2015. I delivered its employee registration, promotion and transfer, and timetable modules.",
+      "highlights": [
+        "The platform manages the yearly lifecycle of about 100,000 students and up to 200,000 employees."
+      ],
+      "stack": "Java · Spring MVC · JSP · MySQL"
+    },
+    {
+      "dates": "2007–2014",
+      "company": "Education",
+      "current": false,
+      "title": "Where it started",
+      "highlights": [
+        "B.E. Computer Engineering, University of Mumbai · 2007–2013",
+        "PG-DAC, CDAC Navi Mumbai · 2014"
+      ]
+    }
+  ]
+}

@@ -12,8 +12,7 @@ final class ArticleSearch {
     private static final Pattern WHITESPACE = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
 
-    private ArticleSearch() {
-    }
+    private ArticleSearch() {}
 
     static String normalizeQuery(String query) {
         return WHITESPACE.matcher(query).replaceAll(" ").strip();
@@ -22,14 +21,20 @@ final class ArticleSearch {
     static List<Post> find(List<Post> published, String query) {
         if (query.isEmpty()) return published;
         String normalized = searchable(query);
-        List<String> terms = Arrays.stream(normalized.split(" ")).filter(term -> !term.isEmpty()).distinct().toList();
+        List<String> terms = Arrays.stream(normalized.split(" "))
+                .filter(term -> !term.isEmpty())
+                .distinct()
+                .toList();
         if (terms.isEmpty()) return List.of();
-        return published.stream().map(post -> new Match(post, score(post, normalized, terms)))
+        return published.stream()
+                .map(post -> new Match(post, score(post, normalized, terms)))
                 .filter(match -> match.score() > 0)
-                .sorted(Comparator.comparingInt(Match::score).reversed()
+                .sorted(Comparator.comparingInt(Match::score)
+                        .reversed()
                         .thenComparing(match -> match.post().date(), Comparator.reverseOrder())
                         .thenComparing(match -> match.post().slug()))
-                .map(Match::post).toList();
+                .map(Match::post)
+                .toList();
     }
 
     private static int score(Post post, String query, List<String> terms) {
@@ -51,9 +56,9 @@ final class ArticleSearch {
 
     private static String searchable(String value) {
         return normalizeQuery(ACCENTS.matcher(Normalizer.normalize(value, Normalizer.Form.NFD))
-                .replaceAll("").toLowerCase(Locale.ROOT));
+                .replaceAll("")
+                .toLowerCase(Locale.ROOT));
     }
 
-    private record Match(Post post, int score) {
-    }
+    private record Match(Post post, int score) {}
 }

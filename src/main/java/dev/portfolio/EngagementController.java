@@ -1,15 +1,23 @@
 package dev.portfolio;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.UUID;
-
+/**
+ * Article likes, views, and shares. Writes are protected by {@link ApiRequestGuard}.
+ */
 @RestController
 @RequestMapping("/api/articles/{slug}")
 public class EngagementController {
@@ -42,7 +50,8 @@ public class EngagementController {
     }
 
     @PutMapping(value = "/like", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<ArticleStats> like(@PathVariable String slug, @RequestBody LikeRequest body, HttpServletRequest request) {
+    ResponseEntity<ArticleStats> like(
+            @PathVariable String slug, @RequestBody LikeRequest body, HttpServletRequest request) {
         blog.post(slug);
         UUID reader = requireReader(request);
         if (body.liked() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -50,21 +59,17 @@ public class EngagementController {
     }
 
     private UUID requireReader(HttpServletRequest request) {
-        // A required custom header prevents cross-origin form submissions; CORS is not enabled.
-        if (!"1".equals(request.getHeader("X-Portfolio-Request"))
-                || "cross-site".equals(request.getHeader("Sec-Fetch-Site"))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        }
         UUID reader = readers.find(request);
         if (reader == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cookies are required");
         return reader;
     }
 
     private ResponseEntity<ArticleStats> result(ArticleStats stats) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .header("X-Robots-Tag", "noindex").body(stats);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Robots-Tag", "noindex")
+                .body(stats);
     }
 
-    record LikeRequest(Boolean liked) {
-    }
+    record LikeRequest(Boolean liked) {}
 }

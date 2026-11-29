@@ -1,11 +1,6 @@
 package dev.portfolio;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -14,8 +9,12 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 class VisitorServiceTests {
     JdbcTemplate jdbc;
@@ -50,7 +49,8 @@ class VisitorServiceTests {
         var visitor = UUID.randomUUID();
         service.record(visitor);
         new VisitorService(jdbc, Clock.fixed(now.plusSeconds(86_400), ZoneOffset.UTC)).record(visitor);
-        assertThat(jdbc.queryForObject("SELECT first_seen FROM site_visitors WHERE visitor_id = ?", Long.class, visitor))
+        assertThat(jdbc.queryForObject(
+                        "SELECT first_seen FROM site_visitors WHERE visitor_id = ?", Long.class, visitor))
                 .isEqualTo(now.toEpochMilli());
     }
 
@@ -59,7 +59,9 @@ class VisitorServiceTests {
         var visitor = UUID.randomUUID();
         var executor = Executors.newFixedThreadPool(8);
         try {
-            var tasks = IntStream.range(0, 16).<Callable<Long>>mapToObj(i -> () -> service.record(visitor)).toList();
+            var tasks = IntStream.range(0, 16)
+                    .<Callable<Long>>mapToObj(i -> () -> service.record(visitor))
+                    .toList();
             for (var result : executor.invokeAll(tasks)) result.get();
         } finally {
             executor.shutdownNow();
@@ -70,8 +72,10 @@ class VisitorServiceTests {
     @Test
     void visitorsAreIndependentOfArticleEngagement() {
         service.record(UUID.randomUUID());
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM article_stats", Long.class)).isZero();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM article_visits", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM article_stats", Long.class))
+                .isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM article_visits", Long.class))
+                .isZero();
         jdbc.update("INSERT INTO article_stats (slug, views) VALUES ('article', 5)");
         assertThat(service.count()).isEqualTo(1);
     }

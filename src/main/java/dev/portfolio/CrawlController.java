@@ -1,16 +1,14 @@
 package dev.portfolio;
 
-import org.springframework.beans.factory.annotation.Value;
+import java.io.StringWriter;
+import java.util.ArrayList;
+import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-
-import javax.xml.stream.XMLOutputFactory;
-import javax.xml.stream.XMLStreamException;
-import java.io.StringWriter;
-import java.util.ArrayList;
 
 @RestController
 public class CrawlController {
@@ -18,11 +16,10 @@ public class CrawlController {
     private final SeoService seo;
     private final int postsPerPage;
 
-    public CrawlController(BlogService blog, SeoService seo,
-                           @Value("${portfolio.posts-per-page:6}") int postsPerPage) {
+    public CrawlController(BlogService blog, SeoService seo, PortfolioProperties properties) {
         this.blog = blog;
         this.seo = seo;
-        this.postsPerPage = postsPerPage;
+        this.postsPerPage = properties.postsPerPage();
     }
 
     @GetMapping(value = "/robots.txt", produces = "text/plain;charset=UTF-8")
@@ -39,7 +36,7 @@ public class CrawlController {
         var paths = new ArrayList<String>();
         paths.add("/");
         paths.add("/books");
-        int pageCount = posts.isEmpty() ? 1 : 1 + (posts.size() - 1) / postsPerPage;
+        int pageCount = Pagination.pageCount(posts.size(), postsPerPage);
         for (int page = 1; page <= pageCount; page++) paths.add(seo.blogPath(page));
         for (var post : posts) paths.add("/blog/" + post.slug());
 

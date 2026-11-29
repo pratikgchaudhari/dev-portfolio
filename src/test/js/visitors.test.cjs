@@ -3,19 +3,27 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
+const {withApi} = require('./support.cjs');
 
 const script = readFileSync(join(__dirname, '../../main/resources/static/visitors.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function setup({visibility = 'visible', response = {ok: true, json: async () => ({visitors: 1234})},
-                   storage = new Map(), storageBlocked = false, withOutput = true} = {}) {
+function setup({
+    visibility = 'visible',
+    response = {ok: true, json: async () => ({visitors: 1234})},
+    storage = new Map(),
+    storageBlocked = false,
+    withOutput = true
+} = {}) {
     const output = {textContent: '1,233 visitors'};
     const requests = [];
     const listeners = {};
     const document = {
         visibilityState: visibility,
-        querySelector: selector => selector === '[data-visitor-count]' && withOutput ? output : null,
-        addEventListener: (name, handler) => { listeners[name] = handler; }
+        querySelector: selector => (selector === '[data-visitor-count]' && withOutput ? output : null),
+        addEventListener: (name, handler) => {
+            listeners[name] = handler;
+        }
     };
     const sessionStorage = {
         getItem: key => {
@@ -32,7 +40,16 @@ function setup({visibility = 'visible', response = {ok: true, json: async () => 
         if (response instanceof Error) throw response;
         return response;
     };
-    runInNewContext(script, {document, sessionStorage, fetch, Number});
+    runInNewContext(withApi(script), {
+        document,
+        sessionStorage,
+        fetch,
+        Number,
+        window: {},
+        AbortController,
+        setTimeout,
+        clearTimeout
+    });
     return {output, requests, listeners, storage, document};
 }
 

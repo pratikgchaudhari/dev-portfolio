@@ -1,10 +1,5 @@
 package dev.portfolio;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
-import javax.imageio.ImageIO;
-import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -26,6 +21,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
+import org.springframework.stereotype.Service;
 
 @Service
 public class ArticlePreviewService {
@@ -48,10 +46,9 @@ public class ArticlePreviewService {
         }
     };
 
-    public ArticlePreviewService(@Value("${portfolio.name}") String name,
-                                 @Value("${portfolio.site-url:}") String siteUrl) {
-        this.name = name;
-        String origin = SeoService.validateOrigin(siteUrl);
+    public ArticlePreviewService(PortfolioProperties properties) {
+        this.name = properties.name();
+        String origin = properties.siteUrl();
         this.brand = origin.isEmpty() ? name : URI.create(origin).getHost();
     }
 
@@ -65,8 +62,16 @@ public class ArticlePreviewService {
 
     private String version(Post post) {
         // Only inputs visible on the card affect its URL, not the request Host or cookies.
-        return digest(String.join("\0", DESIGN_VERSION, name, brand, post.title(), post.tag(),
-                post.date().toString(), Integer.toString(post.minutes())).getBytes(StandardCharsets.UTF_8));
+        return digest(String.join(
+                        "\0",
+                        DESIGN_VERSION,
+                        name,
+                        brand,
+                        post.title(),
+                        post.tag(),
+                        post.date().toString(),
+                        Integer.toString(post.minutes()))
+                .getBytes(StandardCharsets.UTF_8));
     }
 
     public synchronized Preview image(Post post) {
@@ -122,7 +127,8 @@ public class ArticlePreviewService {
         } finally {
             g.dispose();
         }
-        try (var bytes = new ByteArrayOutputStream(); var output = new MemoryCacheImageOutputStream(bytes)) {
+        try (var bytes = new ByteArrayOutputStream();
+                var output = new MemoryCacheImageOutputStream(bytes)) {
             ImageIO.write(image, "png", output);
             output.flush();
             return bytes.toByteArray();
@@ -146,7 +152,9 @@ public class ArticlePreviewService {
             // Exceptionally long titles stay inside the card; the HTML metadata keeps the full title.
             lines.set(maxLines - 1, fitLine(lines.get(maxLines - 1) + "…", g, TEXT_WIDTH));
         }
-        float y = 218 + (274 - lines.size() * lineHeight) / 2f + g.getFontMetrics().getAscent();
+        float y = 218
+                + (274 - lines.size() * lineHeight) / 2f
+                + g.getFontMetrics().getAscent();
         g.setColor(INK);
         for (String line : lines) {
             g.drawString(line, 76, y);

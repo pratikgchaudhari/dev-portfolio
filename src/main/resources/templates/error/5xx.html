@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <script src="/theme.js"></script>
+    <title>Something went wrong</title>
+    <meta name="robots" content="noindex, follow">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="shell error-appearance">
+    <a th:replace="~{fragments :: brandLogo}"></a>
+    <button th:replace="~{fragments :: themeToggle}"></button>
+</div>
+<main class="shell page-heading">
+    <p class="eyebrow">Error</p>
+    <h1>Something went <em>wrong.</em></h1>
+    <p class="intro">This page couldn’t be loaded right now. Please try again in a moment, or head back to the homepage.</p>
+    <a class="text-link" href="/">Back home <span aria-hidden="true">→</span></a>
+</main>
+</body>
+</html>

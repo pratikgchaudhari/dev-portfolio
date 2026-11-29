@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
+const {withApi} = require('./support.cjs');
 
 const script = readFileSync(join(__dirname, '../../main/resources/static/engagement.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -12,42 +13,93 @@ async function setup({liked = false, requestLike, observerSupported = true} = {}
         const attrs = new Map([['aria-pressed', 'false']]);
         const classes = new Set();
         const listeners = {};
-        return {textContent: '', disabled: true, attrs, classes, listeners,
+        return {
+            textContent: '',
+            disabled: true,
+            attrs,
+            classes,
+            listeners,
             classList: {add: name => classes.add(name), remove: name => classes.delete(name)},
-            setAttribute: (name, value) => attrs.set(name, value), getAttribute: name => attrs.get(name),
-            addEventListener: (name, handler) => { listeners[name] = handler; }};
+            setAttribute: (name, value) => attrs.set(name, value),
+            getAttribute: name => attrs.get(name),
+            addEventListener: (name, handler) => {
+                listeners[name] = handler;
+            }
+        };
     }
-    const button = element(), bottomButton = element();
-    const likeCount = element(), bottomCount = element();
-    const message = element(), bottomMessage = element(), shareCount = element();
-    const viewCount = element(), bottomViews = element(), bottomShares = element();
+    const button = element(),
+        bottomButton = element();
+    const likeCount = element(),
+        bottomCount = element();
+    const message = element(),
+        bottomMessage = element(),
+        shareCount = element();
+    const viewCount = element(),
+        bottomViews = element(),
+        bottomShares = element();
     shareCount.textContent = '0 shares';
-    const controls = {'.heart-button': button, '[data-like-count]': likeCount,
-        '[data-view-count]': viewCount, '[data-share-count]': shareCount, '[data-engagement-message]': message};
+    const controls = {
+        '.heart-button': button,
+        '[data-like-count]': likeCount,
+        '[data-view-count]': viewCount,
+        '[data-share-count]': shareCount,
+        '[data-engagement-message]': message
+    };
     const panel = {dataset: {api: '/api/articles/article'}, querySelector: selector => controls[selector]};
-    const bottomControls = {'.heart-button': bottomButton, '[data-like-count]': bottomCount,
-        '[data-view-count]': bottomViews, '[data-share-count]': bottomShares, '[data-engagement-message]': bottomMessage};
+    const bottomControls = {
+        '.heart-button': bottomButton,
+        '[data-like-count]': bottomCount,
+        '[data-view-count]': bottomViews,
+        '[data-share-count]': bottomShares,
+        '[data-engagement-message]': bottomMessage
+    };
     const bottomPanel = {dataset: panel.dataset, querySelector: selector => bottomControls[selector]};
-    const bottom = {...element(), hidden: true, querySelector: selector => bottomControls[selector],
-        contains: target => target === bottomButton};
+    const bottom = {
+        ...element(),
+        hidden: true,
+        querySelector: selector => bottomControls[selector],
+        contains: target => target === bottomButton
+    };
     const marker = {};
-    const elements = {'[data-article-engagement]': panel, '[data-article-end-engagement]': bottom,
-        '[data-article-reading-end]': marker};
-    const document = {activeElement: null, visibilityState: 'visible',
+    const elements = {
+        '[data-article-engagement]': panel,
+        '[data-article-end-engagement]': bottom,
+        '[data-article-reading-end]': marker
+    };
+    const document = {
+        activeElement: null,
+        visibilityState: 'visible',
         querySelector: selector => elements[selector],
-        querySelectorAll: () => [panel, bottomPanel], addEventListener() {}};
+        querySelectorAll: () => [panel, bottomPanel],
+        addEventListener() {}
+    };
     const windowEvents = {};
     const requests = [];
     const state = {views: 1, shares: 0, likes: liked ? 1 : 0, liked};
     let observer;
     class Observer {
-        constructor(callback, options) { observer = {callback, options}; }
-        observe(target) { assert.equal(target, marker); }
+        constructor(callback, options) {
+            observer = {callback, options};
+        }
+        observe(target) {
+            assert.equal(target, marker);
+        }
     }
-    const window = {innerHeight: 736, addEventListener: (name, handler) => { windowEvents[name] = handler; }};
+    const window = {
+        innerHeight: 736,
+        addEventListener: (name, handler) => {
+            windowEvents[name] = handler;
+        }
+    };
     if (observerSupported) window.IntersectionObserver = Observer;
-    runInNewContext(script, {document, window, IntersectionObserver: Observer, AbortController,
-        setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame: callback => callback(),
+    runInNewContext(withApi(script), {
+        document,
+        window,
+        IntersectionObserver: Observer,
+        AbortController,
+        setTimeout: () => 1,
+        clearTimeout() {},
+        requestAnimationFrame: callback => callback(),
         fetch: async (url, options) => {
             requests.push({url, options});
             if (url.endsWith('/like')) {
@@ -56,13 +108,29 @@ async function setup({liked = false, requestLike, observerSupported = true} = {}
                 state.likes = state.liked ? 1 : 0;
             }
             return {ok: true, json: async () => ({...state})};
-        }});
+        }
+    });
     await flush();
-    return {button, bottomButton, likeCount, bottomCount, bottom,
-        message, bottomMessage, viewCount, bottomViews, shareCount, bottomShares, document, requests, state, observer,
+    return {
+        button,
+        bottomButton,
+        likeCount,
+        bottomCount,
+        bottom,
+        message,
+        bottomMessage,
+        viewCount,
+        bottomViews,
+        shareCount,
+        bottomShares,
+        document,
+        requests,
+        state,
+        observer,
         click: control => control.listeners.click({currentTarget: control}),
         reach: top => observer.callback([{boundingClientRect: {top}, rootBounds: {bottom: 640}}]),
-        restore: () => windowEvents.pageshow({persisted: true})};
+        restore: () => windowEvents.pageshow({persisted: true})
+    };
 }
 
 test('appears at the end of the article, stays below it, and hides on scrolling back', async () => {
@@ -109,7 +177,12 @@ test('liking from either button updates both counts and pressed states', async (
 
 test('both buttons share one pending request and cannot double-submit', async () => {
     let finish;
-    const ui = await setup({requestLike: () => new Promise(resolve => { finish = resolve; })});
+    const ui = await setup({
+        requestLike: () =>
+            new Promise(resolve => {
+                finish = resolve;
+            })
+    });
     const pending = ui.click(ui.bottomButton);
     assert.equal(ui.button.disabled, true);
     assert.equal(ui.bottomButton.disabled, true);
@@ -161,7 +234,6 @@ test('keeps the original like button working without IntersectionObserver', asyn
     assert.equal(ui.likeCount.textContent, '1 like');
 });
 
-
 test('both rows show views but revealing the footer does not record another visit', async () => {
     const ui = await setup();
     assert.equal(ui.viewCount.textContent, '1 view');
@@ -181,7 +253,12 @@ test('both rows show views but revealing the footer does not record another visi
 
 test('a delayed like response preserves newer share totals in both rows', async () => {
     let finish;
-    const ui = await setup({requestLike: () => new Promise(resolve => { finish = resolve; })});
+    const ui = await setup({
+        requestLike: () =>
+            new Promise(resolve => {
+                finish = resolve;
+            })
+    });
     const pending = ui.click(ui.bottomButton);
     ui.bottomShares.textContent = '2 shares';
     finish({ok: true, json: async () => ({views: 1, shares: 0, likes: 1, liked: true})});

@@ -3,14 +3,12 @@ name: Dev Portfolio Deployment
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
-concurrency:
-  group: deploy-vps
-  cancel-in-progress: false
-
 jobs:
-  deploy:
+  test:
+    name: Test and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,11 +19,49 @@ jobs:
           java-version: "17"
           cache: maven
 
-      - name: Build
-        run: mvn -B clean package -DskipTests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
 
-      - name: Rename JAR
-        run: cp target/*.jar app.jar
+      # Article preview tests render PNGs with Java2D, as production does with these fonts.
+      - name: Install fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core
+
+      - name: Install front-end tools
+        run: npm ci
+
+      - name: Check JavaScript and CSS formatting
+        run: npm run format:check
+
+      - name: JavaScript tests
+        run: npm test
+
+      # Checks Java formatting, runs all Java tests (including validation of content/), and builds the JAR.
+      - name: Java build and tests
+        run: mvn -B clean verify
+
+      - name: Keep the tested JAR for deployment
+        run: cp target/portfolio-*.jar app.jar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: app.jar
+          retention-days: 7
+
+  deploy:
+    name: Deploy to VPS
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-vps
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-jar
 
       - name: Copy JAR to VPS
         uses: appleboy/scp-action@v1
@@ -38,18 +74,61 @@ jobs:
           target: /opt/notnullpratik-releases
           overwrite: true
 
-      - name: Swap and restart
+      - name: Swap, verify, and roll back on failure
         uses: appleboy/ssh-action@v1
+        env:
+          # Optional repository variable; the app listens on 127.0.0.1:8080 by default.
+          HEALTH_CHECK_URL: ${{ vars.HEALTH_CHECK_URL || 'http://127.0.0.1:8080/robots.txt' }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
+          envs: HEALTH_CHECK_URL
           script: |
             set -euo pipefail
-            cd /opt/notnullpratik
-            cp -a app.jar app.jar.prev 2>/dev/null || true
-            sudo install -o springapp -g springapp -m 644 /opt/notnullpratik-releases/app.jar /opt/notnullpratik/app.jar
-            sudo systemctl restart notnullpratik
-            sleep 5
-            systemctl is-active --quiet notnullpratik
+            RELEASES=/opt/notnullpratik-releases
+            APP=/opt/notnullpratik/app.jar
+
+            # Only these two privileged commands are used, exactly as before this change.
+            install_release() { sudo install -o springapp -g springapp -m 644 /opt/notnullpratik-releases/app.jar /opt/notnullpratik/app.jar; }
+            restart() { sudo systemctl restart notnullpratik; }
+
+            probe() {
+              if command -v curl >/dev/null 2>&1; then curl -fsS -o /dev/null --max-time 5 "$HEALTH_CHECK_URL"
+              elif command -v wget >/dev/null 2>&1; then wget -q -O /dev/null -T 5 "$HEALTH_CHECK_URL"
+              else return 1; fi
+            }
+            healthy() {
+              for attempt in $(seq 1 30); do
+                if [ "$HTTP_CHECK" = yes ]; then probe && return 0
+                else systemctl is-active --quiet notnullpratik && [ "$attempt" -ge 5 ] && return 0; fi
+                sleep 2
+              done
+              return 1
+            }
+
+            # Use the HTTP check only if it works against the version running now; otherwise a wrong URL
+            # or missing curl would roll back every good release.
+            if probe; then HTTP_CHECK=yes; else HTTP_CHECK=no; echo "::warning::$HEALTH_CHECK_URL is not reachable before deploying; falling back to a service status check."; fi
+
+            # Keep the running version for rollback (the releases folder is writable without sudo).
+            if [ -f "$APP" ]; then cp "$APP" "$RELEASES/app.jar.prev"; fi
+
+            install_release
+            restart
+            if healthy; then
+              echo "Deployed and healthy."
+              exit 0
+            fi
+
+            echo "::error::The new release failed its health check; rolling back."
+            systemctl status notnullpratik --no-pager -l || true
+            if [ -f "$RELEASES/app.jar.prev" ]; then
+              cp "$RELEASES/app.jar.prev" "$RELEASES/app.jar"
+              install_release
+              restart
+              if healthy; then echo "::error::Rolled back to the previous version, which is healthy."
+              else echo "::error::Rollback also failed its health check."; fi
+            fi
+            exit 1

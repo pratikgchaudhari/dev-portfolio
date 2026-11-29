@@ -1,5 +1,13 @@
 package dev.portfolio;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,20 +20,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.regex.Pattern;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @SpringBootTest
 @AutoConfigureMockMvc
 class RelatedArticlesTests extends DatabaseTestSupport {
     @TempDir
     static Path postsDirectory;
+
     @Autowired
     MockMvc mvc;
 
@@ -47,17 +47,37 @@ class RelatedArticlesTests extends DatabaseTestSupport {
 
     @Test
     void rendersSelectedPublishedArticlesInAuthorOrderWithEscapedMetadata() throws Exception {
-        writePost("source", "Source article", "2020-02-01", """
+        writePost(
+                "source",
+                "Source article",
+                "2020-02-01",
+                """
                 related: " first, second, first, source, missing, draft, future, ../../private, https://example.com, "
                 """);
 
         String html = html("source");
         String section = relatedSection(html);
-        assertThat(Pattern.compile("href=\"/blog/([^\"]+)\"").matcher(section).results()
-                .map(match -> match.group(1)).toList()).containsExactly("first", "second");
-        assertThat(section).contains("Also see", "First article", "Second &lt;script&gt;alert(1)&lt;/script&gt;",
-                        "Summary for first.", "Java", "1 min read")
-                .doesNotContain("<script>", "Unpublished draft", "Scheduled article", "private", "example.com", "target=\"_blank\"");
+        assertThat(Pattern.compile("href=\"/blog/([^\"]+)\"")
+                        .matcher(section)
+                        .results()
+                        .map(match -> match.group(1))
+                        .toList())
+                .containsExactly("first", "second");
+        assertThat(section)
+                .contains(
+                        "Also see",
+                        "First article",
+                        "Second &lt;script&gt;alert(1)&lt;/script&gt;",
+                        "Summary for first.",
+                        "Java",
+                        "1 min read")
+                .doesNotContain(
+                        "<script>",
+                        "Unpublished draft",
+                        "Scheduled article",
+                        "private",
+                        "example.com",
+                        "target=\"_blank\"");
         assertThat(html.indexOf(section)).isGreaterThan(html.indexOf("Article body."));
         mvc.perform(get("/blog/draft")).andExpect(status().isNotFound());
         mvc.perform(get("/blog/future")).andExpect(status().isNotFound());
@@ -77,7 +97,9 @@ class RelatedArticlesTests extends DatabaseTestSupport {
 
         writePost("source", "Source article", "2020-02-01", "related: second\n");
         writePost("second", "Updated article title", "2020-01-02", "");
-        assertThat(relatedSection(html("source"))).contains("Updated article title").doesNotContain("/blog/first");
+        assertThat(relatedSection(html("source")))
+                .contains("Updated article title")
+                .doesNotContain("/blog/first");
 
         writePost("second", "Updated article title", "2020-01-02", "draft: true\n");
         assertThat(html("source")).doesNotContain("id=\"also-see-heading\"");
@@ -100,18 +122,24 @@ class RelatedArticlesTests extends DatabaseTestSupport {
     }
 
     private String html(String slug) throws Exception {
-        return mvc.perform(get("/blog/" + slug)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return mvc.perform(get("/blog/" + slug))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
     }
 
     private String relatedSection(String html) {
-        var match = Pattern.compile("<section class=\"related-articles\"[^>]*>(.*?)</section>", Pattern.DOTALL).matcher(html);
+        var match = Pattern.compile("<section class=\"related-articles\"[^>]*>(.*?)</section>", Pattern.DOTALL)
+                .matcher(html);
         assertThat(match.find()).isTrue();
         return match.group(1);
     }
 
     private void writePost(String slug, String title, String date, String metadata) throws Exception {
-        Files.writeString(postsDirectory.resolve(slug + ".md"), """
+        Files.writeString(
+                postsDirectory.resolve(slug + ".md"),
+                """
                 ---
                 title: %s
                 date: %s
@@ -119,6 +147,7 @@ class RelatedArticlesTests extends DatabaseTestSupport {
                 tag: Java
                 %s---
                 Article body.
-                """.formatted(title, date, slug, metadata));
+                """
+                        .formatted(title, date, slug, metadata));
     }
 }

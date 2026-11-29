@@ -7,7 +7,9 @@
         shareCount: panel.querySelector('[data-share-count]'),
         message: panel.querySelector('[data-engagement-message]')
     }));
-    if (!rows.length) return;
+    const api = window.portfolioApi;
+    // Without the shared API helper, reactions stay disabled exactly as they do without JavaScript.
+    if (!rows.length || !api) return;
 
     const {panel, button, message} = rows[0];
     const buttons = rows.map(row => row.button);
@@ -18,7 +20,9 @@
 
     function setBusy(value) {
         busy = value;
-        buttons.forEach(control => { control.disabled = value; });
+        buttons.forEach(control => {
+            control.disabled = value;
+        });
     }
 
     function stopCelebration() {
@@ -46,24 +50,13 @@
     }
 
     async function request(path, method, body) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10000);
-        try {
-            const response = await fetch(`${panel.dataset.api}/${path}`, {
-                method,
-                credentials: 'same-origin',
-                cache: 'no-store',
-                headers: {'Content-Type': 'application/json', 'X-Portfolio-Request': '1'},
-                body: body === undefined ? undefined : JSON.stringify(body),
-                signal: controller.signal
-            });
-            if (!response.ok) {
-                throw new Error(response.status === 400 ? 'Please allow cookies, then reload this page.' : 'Please try again.');
-            }
-            return await response.json();
-        } finally {
-            clearTimeout(timeout);
+        const response = await api.request(`${panel.dataset.api}/${path}`, {method, body});
+        if (!response.ok) {
+            throw new Error(
+                response.status === 400 ? 'Please allow cookies, then reload this page.' : 'Please try again.'
+            );
         }
+        return response.json();
     }
 
     async function recordView() {
@@ -83,7 +76,9 @@
         if (busy) return;
         stopCelebration();
         setBusy(true);
-        rows.forEach(row => { row.message.textContent = ''; });
+        rows.forEach(row => {
+            row.message.textContent = '';
+        });
         const feedback = rows.find(row => row.button === event.currentTarget).message;
         const liked = button.getAttribute('aria-pressed') !== 'true';
         try {
@@ -106,12 +101,15 @@
             // Preserve keyboard focus until the reader moves to another control.
             endActions.hidden = !atEnd && !endActions.contains(document.activeElement);
         };
-        const observer = new IntersectionObserver(entries => {
-            const entry = entries[entries.length - 1];
-            // Keep the row visible after passing the marker, including restored scroll positions.
-            atEnd = entry.boundingClientRect.top <= (entry.rootBounds?.bottom ?? window.innerHeight - 96);
-            updateEndActions();
-        }, {rootMargin: '0px 0px -96px 0px'});
+        const observer = new IntersectionObserver(
+            entries => {
+                const entry = entries[entries.length - 1];
+                // Keep the row visible after passing the marker, including restored scroll positions.
+                atEnd = entry.boundingClientRect.top <= (entry.rootBounds?.bottom ?? window.innerHeight - 96);
+                updateEndActions();
+            },
+            {rootMargin: '0px 0px -96px 0px'}
+        );
         observer.observe(articleEnd);
         endActions.addEventListener('focusout', () => requestAnimationFrame(updateEndActions));
     }

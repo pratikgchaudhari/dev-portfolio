@@ -13,14 +13,27 @@ mvn spring-boot:run
 Open http://localhost:8080. Run commands from this project directory so `content/posts` resolves correctly.
 
 ```sh
-mvn test
-mvn package
+mvn verify          # Java formatting check, all Java tests, and the JAR
 java -jar target/portfolio-1.0.0.jar
 ```
 
+## Development checks
+
+CI runs the same checks before every deployment (see [Deployment pipeline](#deployment-pipeline)). Run them locally before pushing:
+
+```sh
+mvn verify                # Spotless format check + Java tests (including content validation) + build
+npm ci && npm test        # JavaScript tests (Node.js 18+); npm ci is only needed once
+npm run format:check      # Prettier check for JavaScript and CSS
+```
+
+Fix formatting with `mvn spotless:apply` (Java, palantir-java-format) and `npm run format` (JavaScript and CSS, Prettier). `.editorconfig` sets the basics for any editor. Thymeleaf templates and the vendored highlight.js are not auto-formatted.
+
+`ContentValidationTests` checks the real `content/` folder and the bundled career timeline: every post filename is a valid slug, every published post parses, every `related:` entry points to an existing article, and every book has a title and an HTTPS link. A broken article therefore fails the build instead of the live site.
+
 ## Make it yours
 
-Edit `src/main/resources/application.properties` for your name, role, and introduction. Edit the About text in `src/main/resources/templates/home.html`. The profile and About timeline on the home page are based on the supplied resume. Published articles live in `content/posts`. Colors and layout are in `src/main/resources/static/style.css`. Google Fonts is optional; local sans-serif fonts are used if unavailable.
+Edit `src/main/resources/application.properties` for your name, role, introduction, and social profiles (`portfolio.social.*`: X, X handle, GitHub, LinkedIn). These are used for the footer links, X card metadata, and structured data. All `portfolio.*` settings are bound and validated at startup by `PortfolioProperties`; a missing or invalid value (for example `POSTS_PER_PAGE=0` or a `SITE_URL` with a path) stops startup with a clear message. Edit the About text in `src/main/resources/templates/home.html` and the career timeline in `src/main/resources/experience.json` (see [About timeline](#about-timeline)). Published articles live in `content/posts`. Colors and layout are in `src/main/resources/static/style.css`. Google Fonts is optional; local sans-serif fonts are used if unavailable.
 
 ## Appearance
 
@@ -48,7 +61,7 @@ Start writing here.
 Markdown supports **bold**, *italics*, links, images, lists, blockquotes, fenced code blocks, and tables.
 ```
 
-The filename becomes `/blog/my-first-post`. Use lowercase letters, numbers, and hyphens. Metadata uses a deliberately small `key: value` format (not full YAML): one value per line, optionally surrounded by quotes. Title, ISO date, and summary are required. Tag defaults to Notes. Drafts and future-dated posts are hidden, including their detail URLs; dates are compared in UTC. Files are read on every request, so saving a file immediately updates the site. Posts sort newest first. An empty folder shows an empty state. Invalid published content reports an explicit server-side error with the filename; validate posts locally before deployment.
+The filename becomes `/blog/my-first-post`. Use lowercase letters, numbers, and hyphens. Metadata uses a deliberately small `key: value` format (not full YAML): one value per line, optionally surrounded by quotes. Title, ISO date, and summary are required. Tag defaults to Notes. Drafts and future-dated posts are hidden, including their detail URLs; dates are compared in UTC. Files are read on every request, so saving a file immediately updates the site; a file is only parsed and rendered again when its contents change, and drafts or future-dated posts are rechecked against the date on every request. Posts sort newest first. An empty folder shows an empty state. Invalid published content reports an explicit server-side error with the filename in the log, and visitors see a styled "Something went wrong" page without internal details. `mvn verify` validates every post, so run it before deployment.
 
 Raw HTML is escaped and unsafe URL schemes are removed by the Markdown renderer. Only rendered Markdown is inserted as HTML; metadata uses escaped template output. Images can be placed in `src/main/resources/static/images` and referenced as `/images/example.png` (rebuild the JAR for new static assets).
 
@@ -99,7 +112,7 @@ For editable content outside the image:
 docker run --rm -p 8080:8080 -v portfolio-data:/app/data -v "$PWD/content/posts:/posts:ro" -e CONTENT_DIR=/posts personal-portfolio
 ```
 
-`CONTENT_DIR` overrides the post directory. Keep it on persistent storage and back it up (Git works well). No admin UI is needed: publishing means adding a Markdown file to the server's content folder or redeploying the image with updated content. Use your host's HTTPS/reverse proxy and domain configuration for a public launch. Production deployment is managed separately from this repository.
+`CONTENT_DIR` overrides the post directory. Keep it on persistent storage and back it up (Git works well). No admin UI is needed: publishing means adding a Markdown file to the server's content folder or redeploying the image with updated content. Use your host's HTTPS/reverse proxy and domain configuration for a public launch. Production deployment to the VPS runs from GitHub Actions; see [Deployment pipeline](#deployment-pipeline).
 
 ## Search and sharing
 
@@ -154,11 +167,17 @@ Visitors are stored in the `site_visitors` table (visitor id and first-visit tim
 
 ## Structure
 
-- `src/main/java/dev/portfolio`: controllers, post model, Markdown reader
-- `src/main/resources/templates`: shared layout and pages
-- `src/main/resources/static`: CSS and favicon
-- `content/posts`: editable Markdown articles
-- `src/test/java/dev/portfolio`: rendering, visibility, routing, and safety tests
+- `src/main/java/dev/portfolio`: controllers, services, and the post model
+  - `PortfolioProperties`: all `portfolio.*` settings, validated at startup
+  - `BlogService`: reads, caches, and renders Markdown posts
+  - `ApiRequestGuard`: rejects cross-site writes to `/api/**`
+  - `AnonymousIdCookie`: the shared reader/visitor cookie logic (`ReaderIdentity`, `VisitorIdentity`)
+  - `Pagination`: page counts and ranges for the Writing page and sitemap
+- `src/main/resources/templates`: shared layout, pages, and error pages (`error/404.html`, `error/5xx.html`)
+- `src/main/resources/static`: CSS, scripts (`api.js` holds the shared API request settings), and images
+- `src/main/resources/experience.json`: the home-page career timeline
+- `content/posts`, `content/books.json`: editable articles and bookshelf
+- `src/test/java/dev/portfolio`, `src/test/js`: Java and JavaScript tests
 
 ## Bookshelf
 
@@ -170,4 +189,14 @@ The initial 23 finished titles and their exact URLs were imported from the publi
 
 ## About timeline
 
-The home-page `#about` section tells the career story in reverse chronological order, from the current Nasdaq role back to education. Edit `src/main/resources/templates/home.html` to update milestones. `/about` redirects to the merged section so existing links continue to work. Dates and selected achievements come from the supplied resume. The original PDF and its contact details are not served by the application.
+The home-page `#about` section tells the career story in reverse chronological order, from the current Nasdaq role back to education. Edit `src/main/resources/experience.json` to update milestones: each chapter has `dates`, `company`, `title`, and optionally `current` (shows the "Current" badge), `role`, `summary`, `highlights`, and `stack`. Chapters are listed newest first and numbered automatically. The file ships inside the JAR, so rebuild and redeploy after editing; an invalid file stops startup and fails `mvn verify`. `EXPERIENCE_FILE` (for example `file:/srv/experience.json`) can point to another copy. `/about` redirects to the merged section so existing links continue to work. Dates and selected achievements come from the supplied resume. The original PDF and its contact details are not served by the application.
+
+## Deployment pipeline
+
+`.github/workflows/main.yml` runs on every push to `main`, on pull requests, and on demand.
+
+1. **Test and build** (all events): checks JavaScript/CSS formatting, runs the JavaScript tests, then `mvn clean verify` (Java formatting, all Java tests including content validation, and the JAR). Fonts are installed so article-preview tests render as in production.
+2. **Deploy** (pushes to `main` and manual runs only, after tests pass): copies the tested JAR to `/opt/notnullpratik-releases`, keeps the running JAR as `app.jar.prev` there, installs the new one, and restarts the service. It then requests `HEALTH_CHECK_URL` (default `http://127.0.0.1:8080/robots.txt`) for up to a minute. If the new version does not respond, the previous JAR is restored and the job fails.
+
+If the app listens elsewhere, set a repository variable named `HEALTH_CHECK_URL`. If that URL cannot be reached even before deploying (for example, no `curl` on the server), the job warns and falls back to checking that the service is active. The script uses only the same two `sudo` commands as before (`install` of the release JAR and `systemctl restart`), so no server permission changes are needed. The Docker build skips tests because CI already runs them.
+

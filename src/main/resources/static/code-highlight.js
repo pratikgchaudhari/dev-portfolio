@@ -3,8 +3,9 @@
 
     // Progressive enhancement: without JavaScript, code blocks keep their plain styling.
     const languageClass = /(?:^|\s)language-([\w+#.-]+)/;
-    const blocks = Array.from(document.querySelectorAll('.prose pre > code'))
-        .filter(code => languageClass.test(code.className));
+    const blocks = Array.from(document.querySelectorAll('.prose pre > code')).filter(code =>
+        languageClass.test(code.className)
+    );
     if (blocks.length === 0) return;
 
     function highlight() {

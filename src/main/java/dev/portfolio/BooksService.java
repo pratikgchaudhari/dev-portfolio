@@ -1,28 +1,23 @@
 package dev.portfolio;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class BooksService {
-    public record Book(String title, String url) {
-    }
+    public record Book(String title, String url) {}
 
-    public record Shelf(List<Book> currentlyReading, List<Book> finished) {
-    }
+    public record Shelf(List<Book> currentlyReading, List<Book> finished) {}
 
     private final ObjectMapper mapper;
     private final Path file;
 
-    public BooksService(ObjectMapper mapper,
-                        @Value("${portfolio.books-file:content/books.json}") String file) {
+    public BooksService(ObjectMapper mapper, PortfolioProperties properties) {
         this.mapper = mapper;
-        this.file = Path.of(file);
+        this.file = Path.of(properties.booksFile());
     }
 
     public Shelf shelf() {

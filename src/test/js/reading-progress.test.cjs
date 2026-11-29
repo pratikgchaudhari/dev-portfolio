@@ -15,23 +15,33 @@ function setup({articleEndTop = 2800, scrollY = 0, withBar = true, withEnd = tru
     const window = {
         scrollY,
         innerHeight: 800,
-        addEventListener: (name, handler, options) => { listeners[name] = {handler, options}; },
-        requestAnimationFrame: callback => { frames.push(callback); return frames.length; }
+        addEventListener: (name, handler, options) => {
+            listeners[name] = {handler, options};
+        },
+        requestAnimationFrame: callback => {
+            frames.push(callback);
+            return frames.length;
+        }
     };
     if (resizeObserver) {
         window.ResizeObserver = class {
-            constructor(callback) { this.callback = callback; }
-            observe(target) { observed.push({target, callback: this.callback}); }
+            constructor(callback) {
+                this.callback = callback;
+            }
+            observe(target) {
+                observed.push({target, callback: this.callback});
+            }
         };
     }
     const articleEnd = {getBoundingClientRect: () => ({top: articleEndTop - window.scrollY})};
     const body = {};
     const document = {
         body,
-        querySelector: selector => ({
-            '[data-reading-progress]': withBar ? bar : null,
-            '[data-article-reading-end]': withEnd ? articleEnd : null
-        })[selector]
+        querySelector: selector =>
+            ({
+                '[data-reading-progress]': withBar ? bar : null,
+                '[data-article-reading-end]': withEnd ? articleEnd : null
+            })[selector]
     };
     runInNewContext(script, {window, document});
     const scrollTo = y => {

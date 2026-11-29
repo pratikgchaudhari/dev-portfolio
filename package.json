@@ -1,0 +1,16 @@
+{
+  "name": "dev-portfolio-frontend-tooling",
+  "private": true,
+  "description": "Test and formatting tools for the site's plain JavaScript and CSS. The site itself needs no Node.js.",
+  "scripts": {
+    "test": "node --test src/test/js/*.test.cjs",
+    "format": "prettier --write \"src/main/resources/static/*.{js,css}\" \"src/test/js/*.cjs\"",
+    "format:check": "prettier --check \"src/main/resources/static/*.{js,css}\" \"src/test/js/*.cjs\""
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "prettier": "3.3.3"
+  }
+}

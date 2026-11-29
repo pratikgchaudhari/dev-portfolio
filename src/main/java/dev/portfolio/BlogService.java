@@ -1,33 +1,58 @@
 package dev.portfolio;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.commonmark.ext.gfm.tables.TablesExtension;
 import org.commonmark.node.Image;
 import org.commonmark.node.Link;
 import org.commonmark.node.Node;
+import org.commonmark.parser.Parser;
 import org.commonmark.renderer.NodeRenderer;
+import org.commonmark.renderer.html.HtmlRenderer;
 import org.commonmark.renderer.text.TextContentRenderer;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
-import java.nio.file.*;
-import java.io.IOException;
-import java.time.*;
-import java.util.*;
-
+/**
+ * Reads published articles from Markdown files. Files are read on every call so edits show up immediately, but each
+ * file is only parsed and rendered again when its contents change.
+ */
 @Service
 public class BlogService {
+    static final Pattern SLUG_FILE = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*\\.md");
+    private static final int WORDS_PER_MINUTE = 200;
+
     private final Path directory;
-    private final Parser parser = Parser.builder().extensions(List.of(TablesExtension.create())).build();
-    private final HtmlRenderer renderer = HtmlRenderer.builder().extensions(List.of(TablesExtension.create()))
-            .escapeHtml(true).sanitizeUrls(true)
+    private final Clock clock;
+    private final Map<Path, Document> cache = new ConcurrentHashMap<>();
+    private final Parser parser =
+            Parser.builder().extensions(List.of(TablesExtension.create())).build();
+    private final HtmlRenderer renderer = HtmlRenderer.builder()
+            .extensions(List.of(TablesExtension.create()))
+            .escapeHtml(true)
+            .sanitizeUrls(true)
             .attributeProviderFactory(context -> (node, tagName, attributes) -> {
                 if (node instanceof Image) {
                     attributes.put("loading", "lazy");
                     attributes.put("decoding", "async");
                 }
-            }).build();
+            })
+            .build();
     private final TextContentRenderer textRenderer = TextContentRenderer.builder()
             .extensions(List.of(TablesExtension.create()))
             .nodeRendererFactory(context -> new NodeRenderer() {
@@ -41,88 +66,187 @@ public class BlogService {
                         context.render(child);
                     }
                 }
-            }).build();
+            })
+            .build();
 
-    public BlogService(@Value("${portfolio.content-dir:content/posts}") String directory) {
-        this.directory = Path.of(directory);
+    @Autowired
+    public BlogService(PortfolioProperties properties) {
+        this(Path.of(properties.contentDir()), Clock.systemUTC());
     }
 
+    BlogService(String directory) {
+        this(Path.of(directory), Clock.systemUTC());
+    }
+
+    BlogService(Path directory, Clock clock) {
+        this.directory = directory;
+        this.clock = clock;
+    }
+
+    /**
+     * Published articles, newest first. Drafts and future-dated posts are excluded (dates compared in UTC).
+     *
+     * @throws IllegalStateException if the folder is missing or any published file is invalid
+     */
     public List<Post> posts() {
-        if (!Files.isDirectory(directory))
+        if (!Files.isDirectory(directory)) {
             throw new IllegalStateException("Blog directory missing: " + directory.toAbsolutePath());
-        try (var files = Files.list(directory)) {
-            return files.filter(p -> p.getFileName().toString().matches("[a-z0-9]+(?:-[a-z0-9]+)*\\.md"))
-                    .map(this::read).filter(Objects::nonNull).sorted(Comparator.comparing(Post::date).reversed().thenComparing(Post::slug)).toList();
+        }
+        List<Path> files;
+        try (var listing = Files.list(directory)) {
+            files = listing.filter(file ->
+                            SLUG_FILE.matcher(file.getFileName().toString()).matches())
+                    .toList();
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read blog directory", e);
         }
+        cache.keySet().retainAll(new HashSet<>(files));
+        LocalDate today = LocalDate.now(clock);
+        return files.stream()
+                .map(file -> load(file, today))
+                .flatMap(Optional::stream)
+                .sorted(Comparator.comparing(Post::date).reversed().thenComparing(Post::slug))
+                .toList();
     }
 
-    private Post read(Path file) {
-        try {
-            return parse(file.getFileName().toString().replaceFirst("\\.md$", ""), Files.readString(file));
-        } catch (Exception e) {
-            throw new IllegalStateException("Invalid blog post: " + file.getFileName(), e);
-        }
+    public Optional<Post> find(String slug) {
+        return posts().stream().filter(post -> post.slug().equals(slug)).findFirst();
     }
 
+    /**
+     * @throws PostNotFoundException if no published article has this slug
+     */
     public Post post(String slug) {
-        return findPost(slug, posts());
+        return find(slug).orElseThrow(() -> new PostNotFoundException(slug));
     }
 
     public List<Post> search(String query) {
         return ArticleSearch.find(posts(), query);
     }
 
+    /**
+     * An article plus its published "Also see" links, resolved against the same snapshot of posts.
+     */
     public Article article(String slug) {
-        // Resolve all links against the same published snapshot; never read a path from metadata.
         var published = posts();
-        var post = findPost(slug, published);
-        Map<String, Post> bySlug = new HashMap<>();
-        published.forEach(candidate -> bySlug.put(candidate.slug(), candidate));
+        Map<String, Post> bySlug = published.stream()
+                .collect(Collectors.toMap(Post::slug, Function.identity(), (a, b) -> a, HashMap::new));
+        var post = bySlug.get(slug);
+        if (post == null) throw new PostNotFoundException(slug);
+        // Never read a path from metadata: related slugs only select among published posts.
         var related = post.relatedSlugs().stream()
                 .filter(relatedSlug -> !relatedSlug.equals(slug))
-                .map(bySlug::get).filter(Objects::nonNull).toList();
+                .map(bySlug::get)
+                .filter(candidate -> candidate != null)
+                .toList();
         return new Article(post, related);
     }
 
-    public record Article(Post post, List<Post> relatedPosts) {
+    public record Article(Post post, List<Post> relatedPosts) {}
+
+    /**
+     * Parses one article; empty when it is a draft or not yet published.
+     *
+     * @throws IllegalArgumentException if the front matter is invalid
+     */
+    Optional<Post> parse(String slug, String source) {
+        return Document.parse(slug, source, this).visibleOn(LocalDate.now(clock));
     }
 
-    private Post findPost(String slug, List<Post> published) {
-        return published.stream().filter(post -> post.slug().equals(slug)).findFirst()
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
-    }
-
-    Post parse(String slug, String source) {
-        String normalized = source.replace("\r\n", "\n");
-        if (!normalized.startsWith("---\n")) throw new IllegalArgumentException("Front matter required");
-        int end = normalized.indexOf("\n---\n", 4);
-        if (end < 0) throw new IllegalArgumentException("Closing front matter delimiter required");
-        Map<String, String> meta = new HashMap<>();
-        for (String line : normalized.substring(4, end).split("\n")) {
-            if (line.isBlank() || line.startsWith("#")) continue;
-            int colon = line.indexOf(':');
-            if (colon < 1) throw new IllegalArgumentException("Use key: value metadata");
-            String value = line.substring(colon + 1).strip();
-            if (value.length() > 1 && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'"))))
-                value = value.substring(1, value.length() - 1);
-            meta.put(line.substring(0, colon).strip(), value);
+    private Optional<Post> load(Path file, LocalDate today) {
+        String fileName = file.getFileName().toString();
+        try {
+            String source = Files.readString(file);
+            var document = cache.get(file);
+            if (document == null || !document.source.equals(source)) {
+                document = Document.parse(fileName.substring(0, fileName.length() - ".md".length()), source, this);
+                cache.put(file, document);
+            }
+            return document.visibleOn(today);
+        } catch (Exception e) {
+            throw new IllegalStateException("Invalid blog post: " + fileName, e);
         }
-        LocalDate date = LocalDate.parse(required(meta, "date"));
-        if (Boolean.parseBoolean(meta.getOrDefault("draft", "false")) || date.isAfter(LocalDate.now(ZoneOffset.UTC)))
-            return null;
-        String body = normalized.substring(end + 5);
-        var related = Arrays.stream(meta.getOrDefault("related", "").split(","))
-                .map(String::strip).filter(value -> !value.isEmpty()).distinct().toList();
-        var document = parser.parse(body);
-        return new Post(slug, required(meta, "title"), date, required(meta, "summary"), meta.getOrDefault("tag", "Notes"),
-                Math.max(1, (body.split("\\s+").length + 199) / 200), renderer.render(document), related, textRenderer.render(document));
     }
 
-    private String required(Map<String, String> meta, String key) {
-        String v = meta.get(key);
-        if (v == null || v.isBlank()) throw new IllegalArgumentException("Missing " + key);
-        return v;
+    private Post render(String slug, Map<String, String> meta, LocalDate date, String body) {
+        var related = Arrays.stream(meta.getOrDefault("related", "").split(","))
+                .map(String::strip)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .toList();
+        var document = parser.parse(body);
+        int minutes = Math.max(1, (body.split("\\s+").length + WORDS_PER_MINUTE - 1) / WORDS_PER_MINUTE);
+        return new Post(
+                slug,
+                required(meta, "title"),
+                date,
+                required(meta, "summary"),
+                meta.getOrDefault("tag", "Notes"),
+                minutes,
+                renderer.render(document),
+                related,
+                textRenderer.render(document));
+    }
+
+    private static String required(Map<String, String> meta, String key) {
+        String value = meta.get(key);
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Missing " + key);
+        return value;
+    }
+
+    /**
+     * A parsed Markdown file. Drafts and scheduled posts are not rendered (or required to be complete) until they
+     * become visible; a rendering failure is not cached, so it is reported on every request.
+     */
+    private static final class Document {
+        final String source;
+        private final String slug;
+        private final Map<String, String> meta;
+        private final String body;
+        private final LocalDate date;
+        private final boolean draft;
+        private final BlogService blog;
+        private volatile Post post;
+
+        private Document(String source, String slug, Map<String, String> meta, String body, BlogService blog) {
+            this.source = source;
+            this.slug = slug;
+            this.meta = meta;
+            this.body = body;
+            this.blog = blog;
+            this.date = LocalDate.parse(required(meta, "date"));
+            this.draft = Boolean.parseBoolean(meta.getOrDefault("draft", "false"));
+        }
+
+        static Document parse(String slug, String source, BlogService blog) {
+            String normalized = source.replace("\r\n", "\n");
+            if (!normalized.startsWith("---\n")) throw new IllegalArgumentException("Front matter required");
+            int end = normalized.indexOf("\n---\n", 4);
+            if (end < 0) throw new IllegalArgumentException("Closing front matter delimiter required");
+            Map<String, String> meta = new HashMap<>();
+            for (String line : normalized.substring(4, end).split("\n")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                int colon = line.indexOf(':');
+                if (colon < 1) throw new IllegalArgumentException("Use key: value metadata");
+                String value = line.substring(colon + 1).strip();
+                if (value.length() > 1
+                        && ((value.startsWith("\"") && value.endsWith("\""))
+                                || (value.startsWith("'") && value.endsWith("'")))) {
+                    value = value.substring(1, value.length() - 1);
+                }
+                meta.put(line.substring(0, colon).strip(), value);
+            }
+            return new Document(source, slug, meta, normalized.substring(end + 5), blog);
+        }
+
+        Optional<Post> visibleOn(LocalDate today) {
+            if (draft || date.isAfter(today)) return Optional.empty();
+            var rendered = post;
+            if (rendered == null) {
+                rendered = blog.render(slug, meta, date, body);
+                post = rendered;
+            }
+            return Optional.of(rendered);
+        }
     }
 }

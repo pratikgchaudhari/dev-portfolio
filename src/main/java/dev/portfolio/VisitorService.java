@@ -1,12 +1,11 @@
 package dev.portfolio;
 
+import java.time.Clock;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-
-import java.time.Clock;
-import java.util.UUID;
 
 /**
  * Counts unique site visitors. Stored separately from article views, likes, and shares.

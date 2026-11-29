@@ -4,6 +4,8 @@
     const panels = [...document.querySelectorAll('[data-article-engagement]')];
     if (!panels.length) return;
     const counts = panels.map(panel => panel.querySelector('[data-share-count]'));
+    // Copying works without the API helper; only the share count needs it.
+    const api = window.portfolioApi;
     let busy = false;
     let copySequence = 0;
 
@@ -20,29 +22,21 @@
         let resetTimer;
 
         async function recordShare(sequence) {
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 10000);
             try {
-                const response = await fetch(`${panel.dataset.api}/shares`, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    cache: 'no-store',
-                    headers: {'X-Portfolio-Request': '1'},
-                    keepalive: true,
-                    signal: controller.signal
-                });
+                if (!api) throw new Error('Share count unavailable');
+                const response = await api.request(`${panel.dataset.api}/shares`, {method: 'POST', keepalive: true});
                 if (!response.ok) throw new Error('Share count could not be saved');
                 const stats = await response.json();
                 // Concurrent copies and view/like responses can arrive out of order.
                 const shares = Math.max(stats.shares, ...counts.map(count => parseInt(count.textContent, 10) || 0));
-                counts.forEach(count => { count.textContent = `${shares} ${shares === 1 ? 'share' : 'shares'}`; });
+                counts.forEach(count => {
+                    count.textContent = `${shares} ${shares === 1 ? 'share' : 'shares'}`;
+                });
             } catch (_) {
                 // Copying still succeeded. Do not retry: the server may have saved the count.
                 if (sequence === copySequence) {
                     countMessage.textContent = 'Link copied. The share count could not be updated.';
                 }
-            } finally {
-                clearTimeout(timeout);
             }
         }
 
@@ -87,7 +81,9 @@
             if (busy) return;
             busy = true;
             const sequence = ++copySequence;
-            panels.forEach(row => { row.querySelector('[data-share-count-message]').textContent = ''; });
+            panels.forEach(row => {
+                row.querySelector('[data-share-count-message]').textContent = '';
+            });
             button.setAttribute('aria-busy', 'true');
             clearTimeout(resetTimer);
             reset();

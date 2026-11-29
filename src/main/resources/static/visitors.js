@@ -2,6 +2,8 @@
     'use strict';
 
     // Counts this browser once as a site visitor; separate from article views, likes, and shares.
+    const api = window.portfolioApi;
+    if (!api) return;
     const output = document.querySelector('[data-visitor-count]');
     const sessionKey = 'portfolio-visitor-recorded';
     let requested = false;
@@ -32,12 +34,7 @@
         if (requested || document.visibilityState !== 'visible' || recordedThisSession()) return;
         requested = true;
         try {
-            const response = await fetch('/api/visitors', {
-                method: 'POST',
-                credentials: 'same-origin',
-                cache: 'no-store',
-                headers: {'X-Portfolio-Request': '1'}
-            });
+            const response = await api.request('/api/visitors', {method: 'POST'});
             if (!response.ok) return;
             const body = await response.json();
             rememberRecorded();

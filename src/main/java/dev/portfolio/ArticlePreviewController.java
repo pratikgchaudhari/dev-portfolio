@@ -22,8 +22,10 @@ public class ArticlePreviewController {
     ResponseEntity<byte[]> image(@PathVariable String slug, HttpServletRequest request) {
         // Check publication on every request, even when the rendered image is cached.
         var image = previews.image(blog.post(slug));
-        var response = ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
-                .cacheControl(CacheControl.noCache().cachePublic()).eTag(image.etag())
+        var response = ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CacheControl.noCache().cachePublic())
+                .eTag(image.etag())
                 .contentLength(image.png().length);
         return request.getMethod().equals("HEAD") ? response.build() : response.body(image.png());
     }

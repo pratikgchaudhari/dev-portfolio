@@ -2,10 +2,6 @@ package dev.portfolio;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -13,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
 
 @Service
 public class SeoService {
@@ -20,36 +17,18 @@ public class SeoService {
     private final boolean indexingEnabled;
     private final String name;
     private final String role;
+    private final List<String> profileUrls;
     private final ObjectMapper json;
     private final ArticlePreviewService previews;
 
-    public SeoService(@Value("${portfolio.site-url:}") String siteUrl,
-                      @Value("${portfolio.indexing-enabled:true}") boolean indexingEnabled,
-                      @Value("${portfolio.name}") String name,
-                      @Value("${portfolio.role}") String role, ObjectMapper json, ArticlePreviewService previews) {
-        this.origin = validateOrigin(siteUrl);
-        this.indexingEnabled = indexingEnabled;
-        this.name = name;
-        this.role = role;
+    public SeoService(PortfolioProperties properties, ObjectMapper json, ArticlePreviewService previews) {
+        this.origin = properties.siteUrl();
+        this.indexingEnabled = properties.indexingEnabled();
+        this.name = properties.name();
+        this.role = properties.role();
+        this.profileUrls = properties.social().profileUrls();
         this.json = json;
         this.previews = previews;
-    }
-
-    static String validateOrigin(String value) {
-        String trimmed = value.strip();
-        if (trimmed.isEmpty()) return "";
-        try {
-            URI uri = URI.create(trimmed);
-            if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
-                    || uri.getHost() == null || uri.getRawUserInfo() != null
-                    || uri.getRawQuery() != null || uri.getRawFragment() != null
-                    || !(uri.getRawPath().isEmpty() || uri.getRawPath().equals("/"))) {
-                throw new IllegalArgumentException();
-            }
-            return trimmed.replaceFirst("/$", "");
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("SITE_URL must be an http(s) origin without a path, credentials, query, or fragment", exception);
-        }
     }
 
     public boolean isIndexable() {
@@ -71,14 +50,23 @@ public class SeoService {
 
     public Metadata search(String query, int currentPage) {
         String title = "Search: " + query + (currentPage > 1 ? " — Page " + currentPage : "") + " — " + name;
-        return new Metadata(title, "Search results for “" + query + "” in " + name + "'s articles.",
-                absoluteUrl(blogPath(currentPage, query)), "noindex, follow", "website",
-                absoluteUrl("/images/social-card.png"), defaultImageAlt(), absoluteUrl("/#about"), null, null);
+        return new Metadata(
+                title,
+                "Search results for “" + query + "” in " + name + "'s articles.",
+                absoluteUrl(blogPath(currentPage, query)),
+                "noindex, follow",
+                "website",
+                absoluteUrl("/images/social-card.png"),
+                defaultImageAlt(),
+                absoluteUrl("/#about"),
+                null,
+                null);
     }
 
     public Metadata home() {
         String title = name + " — " + role;
-        String description = "Meet " + name + ", a full-stack software engineer in Mumbai. Explore a career from education to capital markets, plus articles on Java, Spring Boot, and the web.";
+        String description = "Meet " + name + ", a full-stack software engineer in Mumbai. "
+                + "Explore a career from education to capital markets, plus articles on Java, Spring Boot, and the web.";
         var profile = page("ProfilePage", "/", title, description);
         profile.put("mainEntity", person());
         return metadata(title, description, "/", "website", null, profile);
@@ -86,14 +74,22 @@ public class SeoService {
 
     public Metadata writing(int currentPage, int totalPages, List<Post> posts) {
         String title = (currentPage > 1 ? "Writing — Page " + currentPage : "Writing") + " — " + name;
-        String description = "Explore the details behind the code with " + name + ": Java internals, Spring Boot, React, Vue.js, and Linux, explained with practical examples."
+        String description = "Explore the details behind the code with " + name
+                + ": Java internals, Spring Boot, React, Vue.js, and Linux, explained with practical examples."
                 + (currentPage > 1 ? " Page " + currentPage + " of " + totalPages + "." : "");
         var collection = page("CollectionPage", blogPath(currentPage), title, description);
         var entries = new ArrayList<Map<String, Object>>();
         for (int i = 0; i < posts.size(); i++) {
             Post post = posts.get(i);
-            entries.add(object("@type", "ListItem", "position", i + 1, "name", post.title(),
-                    "url", absoluteUrl("/blog/" + post.slug())));
+            entries.add(object(
+                    "@type",
+                    "ListItem",
+                    "position",
+                    i + 1,
+                    "name",
+                    post.title(),
+                    "url",
+                    absoluteUrl("/blog/" + post.slug())));
         }
         collection.put("mainEntity", object("@type", "ItemList", "itemListElement", entries));
         return metadata(title, description, blogPath(currentPage), "website", null, collection);
@@ -101,9 +97,10 @@ public class SeoService {
 
     public Metadata books() {
         String title = "Bookshelf — " + name;
-        String description = "From software internals to stories behind tech companies: browse " + name + "'s current reads and finished books on software, business, and fiction.";
-        return metadata(title, description, "/books", "website", null,
-                page("CollectionPage", "/books", title, description));
+        String description = "From software internals to stories behind tech companies: browse " + name
+                + "'s current reads and finished books on software, business, and fiction.";
+        return metadata(
+                title, description, "/books", "website", null, page("CollectionPage", "/books", title, description));
     }
 
     public Metadata article(Post post) {
@@ -115,55 +112,119 @@ public class SeoService {
         article.put("author", person());
         article.put("mainEntityOfPage", absoluteUrl(path));
         String imagePath = previews.path(post);
-        article.put("image", object("@type", "ImageObject", "url", absoluteUrl(imagePath),
-                "width", ArticlePreviewService.WIDTH, "height", ArticlePreviewService.HEIGHT,
-                "caption", previews.alt(post)));
-        return metadata(post.title() + " — " + name, post.summary(), path, "article", post.date(), article,
-                imagePath, previews.alt(post));
+        article.put(
+                "image",
+                object(
+                        "@type",
+                        "ImageObject",
+                        "url",
+                        absoluteUrl(imagePath),
+                        "width",
+                        ArticlePreviewService.WIDTH,
+                        "height",
+                        ArticlePreviewService.HEIGHT,
+                        "caption",
+                        previews.alt(post)));
+        return metadata(
+                post.title() + " — " + name,
+                post.summary(),
+                path,
+                "article",
+                post.date(),
+                article,
+                imagePath,
+                previews.alt(post));
     }
 
-    private Metadata metadata(String title, String description, String path, String type,
-                              LocalDate published, Map<String, Object> page) {
-        return metadata(title, description, path, type, published, page,
-                "/images/social-card.png", defaultImageAlt());
+    private Metadata metadata(
+            String title, String description, String path, String type, LocalDate published, Map<String, Object> page) {
+        return metadata(title, description, path, type, published, page, "/images/social-card.png", defaultImageAlt());
     }
 
     private String defaultImageAlt() {
         return name + " — Building software. Always asking why.";
     }
 
-    private Metadata metadata(String title, String description, String path, String type,
-                              LocalDate published, Map<String, Object> page, String imagePath, String imageAlt) {
+    private Metadata metadata(
+            String title,
+            String description,
+            String path,
+            String type,
+            LocalDate published,
+            Map<String, Object> page,
+            String imagePath,
+            String imageAlt) {
         String data = null;
         if (!origin.isEmpty()) {
-            var website = object("@type", "WebSite", "@id", absoluteUrl("/#website"),
-                    "url", absoluteUrl("/"), "name", name, "inLanguage", "en");
+            var website = object(
+                    "@type",
+                    "WebSite",
+                    "@id",
+                    absoluteUrl("/#website"),
+                    "url",
+                    absoluteUrl("/"),
+                    "name",
+                    name,
+                    "inLanguage",
+                    "en");
             data = scriptJson(object("@context", "https://schema.org", "@graph", List.of(website, page)));
         }
-        return new Metadata(title, description, absoluteUrl(path),
+        return new Metadata(
+                title,
+                description,
+                absoluteUrl(path),
                 isIndexable() ? "index, follow, max-image-preview:large" : "noindex, follow",
-                type, absoluteUrl(imagePath), imageAlt, absoluteUrl("/#about"), published, data);
+                type,
+                absoluteUrl(imagePath),
+                imageAlt,
+                absoluteUrl("/#about"),
+                published,
+                data);
     }
 
     private Map<String, Object> page(String type, String path, String title, String description) {
-        var page = object("@type", type, "@id", absoluteUrl(path + "#webpage"), "url", absoluteUrl(path),
-                "name", title, "description", description, "inLanguage", "en");
+        var page = object(
+                "@type",
+                type,
+                "@id",
+                absoluteUrl(path + "#webpage"),
+                "url",
+                absoluteUrl(path),
+                "name",
+                title,
+                "description",
+                description,
+                "inLanguage",
+                "en");
         page.put("isPartOf", object("@id", absoluteUrl("/#website")));
         return page;
     }
 
     private Map<String, Object> person() {
-        return object("@type", "Person", "@id", absoluteUrl("/#person"), "name", name,
-                "url", absoluteUrl("/#about"), "jobTitle", role,
-                "sameAs", List.of("https://x.com/pratikc_89", "https://github.com/pratikgchaudhari",
-                        "https://www.linkedin.com/in/pratik-chaudhari-71ba37a1/"));
+        return object(
+                "@type",
+                "Person",
+                "@id",
+                absoluteUrl("/#person"),
+                "name",
+                name,
+                "url",
+                absoluteUrl("/#about"),
+                "jobTitle",
+                role,
+                "sameAs",
+                profileUrls);
     }
 
     private String scriptJson(Object value) {
         try {
             // Script text needs JSON escapes: metadata must never terminate the script element.
-            return json.writeValueAsString(value).replace("<", "\\u003c").replace(">", "\\u003e")
-                    .replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+            return json.writeValueAsString(value)
+                    .replace("<", "\\u003c")
+                    .replace(">", "\\u003e")
+                    .replace("&", "\\u0026")
+                    .replace("\u2028", "\\u2028")
+                    .replace("\u2029", "\\u2029");
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Cannot serialize SEO metadata", exception);
         }
@@ -175,7 +236,15 @@ public class SeoService {
         return result;
     }
 
-    public record Metadata(String title, String description, String canonicalUrl, String robots,
-                           String type, String imageUrl, String imageAlt, String authorUrl, LocalDate published,
-                           String structuredData) {}
+    public record Metadata(
+            String title,
+            String description,
+            String canonicalUrl,
+            String robots,
+            String type,
+            String imageUrl,
+            String imageAlt,
+            String authorUrl,
+            LocalDate published,
+            String structuredData) {}
 }

@@ -17,13 +17,19 @@ function setup(classNames, {known = ['javascript', 'jsx', 'js', 'java'], failOn 
         },
         createElement: tag => {
             const listeners = {};
-            return {tag, listeners, addEventListener: (name, handler) => { listeners[name] = handler; }};
+            return {
+                tag,
+                listeners,
+                addEventListener: (name, handler) => {
+                    listeners[name] = handler;
+                }
+            };
         },
         head: {appendChild: element => appended.push(element)}
     };
     const window = {};
     const hljs = {
-        getLanguage: name => known.includes(name) ? {} : undefined,
+        getLanguage: name => (known.includes(name) ? {} : undefined),
         highlightElement: code => {
             if (code.className === failOn) throw new Error('boom');
             highlighted.push(code.className);

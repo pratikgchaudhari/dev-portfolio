@@ -30,100 +30,21 @@
                 <h2 id="journey-heading">My journey<span class="accent">.</span></h2></div>
             <a class="text-link" href="#chapter-1">Back to the beginning <span aria-hidden="true">↓</span></a></div>
         <ol class="journey-timeline">
-            <li class="journey-step journey-present" id="chapter-7">
-                <div class="journey-date"><span>2025–Present</span><small>CHAPTER 07</small></div>
-                <article class="journey-card"><p class="journey-company">Nasdaq <span class="present-label">Current</span>
-                </p>
-                    <h3>Keeping trades in sync</h3>
-                    <p class="journey-role">Senior Software Engineer · April 2025–Present · Mumbai</p>
-                    <p>At Nasdaq, I build on the Calypso trading platform for banks: accounting feeds, near-real-time fee updates, REST APIs for lien workflows, and version upgrades.</p>
-                    <ul>
-                        <li>Delivered accounting feeds for about 30,000 trades a day, so a bank could report on trades settled in Calypso instead of its legacy system.
-                        </li>
-                        <li>Built a SQL comparison utility and JUnit tests that confirmed query results stayed unchanged across 120 classes in a Calypso V17 → V18 migration.
-                        </li>
-                        <li>Audited 117 custom classes on another upgrade and raised test coverage from 0% to 77%.</li>
+            <li th:each="chapter, iteration : ${experience}" th:with="number=${iteration.size - iteration.index}"
+                class="journey-step" th:classappend="${chapter.current} ? 'journey-present'" th:id="${'chapter-' + number}">
+                <div class="journey-date"><span th:text="${chapter.dates}"></span><small
+                        th:text="${'CHAPTER ' + #numbers.formatInteger(number, 2)}"></small></div>
+                <article class="journey-card">
+                    <p class="journey-company"><th:block th:text="${chapter.company}"></th:block>
+                        <span th:if="${chapter.current}" class="present-label">Current</span></p>
+                    <h3 th:text="${chapter.title}"></h3>
+                    <p th:if="${chapter.role != null}" class="journey-role" th:text="${chapter.role}"></p>
+                    <p th:if="${chapter.summary != null}" th:text="${chapter.summary}"></p>
+                    <ul th:unless="${chapter.highlights.isEmpty()}">
+                        <li th:each="highlight : ${chapter.highlights}" th:text="${highlight}"></li>
                     </ul>
-                    <p class="journey-stack">Java 17 / 21 · Spring Boot · Oracle · PostgreSQL · ActiveMQ · Datadog</p></article>
-            </li>
-            <li class="journey-step " id="chapter-6">
-                <div class="journey-date"><span>2024–2025</span><small>CHAPTER 06</small></div>
-                <article class="journey-card"><p class="journey-company">EPAM Systems</p>
-                    <h3>Faster merchant screening</h3>
-                    <p class="journey-role">Senior Software Engineer · July 2024–April 2025 · Mumbai</p>
-                    <p>On a merchant-screening platform, I focused on faster APIs, consistent data, and each market’s privacy rules.</p>
-                    <ul>
-                        <li>Cut Add Merchants API response time by 23% by serving master data from a cache.
-                        </li>
-                        <li>Made the merchant-import job update the database and Solr index in a single transaction, reducing data inconsistencies.
-                        </li>
-                        <li>Scoped the upgrade to Java 17, Spring Boot 3, and Node.js 21, and prototyped API rate limiting.</li>
-                    </ul>
-                    <p class="journey-stack">Java 11 · Spring Boot · React · Oracle · Solr · Cloud Foundry</p></article>
-            </li>
-            <li class="journey-step " id="chapter-5">
-                <div class="journey-date"><span>2021–2024</span><small>CHAPTER 05</small></div>
-                <article class="journey-card"><p class="journey-company">Thoughtworks</p>
-                    <h3>Credit cards at scale</h3>
-                    <p class="journey-role">Senior Consultant – Developer · September 2021–July 2024 · Mumbai</p>
-                    <p>I built credit-card onboarding for customers arriving through partners such as Google Pay and Airtel, then optimised a core platform spanning 13 products and 62 customer journeys.</p>
-                    <ul>
-                        <li>Built five services that handle 300,000 applications a month: 7.2 million applications and 600,000 approvals since January 2022.</li>
-                        <li>Shrank the database by 30.86% (42.35 GB to 29.28 GB) and added TTL indexes for automatic cleanup.
-                        </li>
-                        <li>Cleared 1.2 million stale records with scheduled jobs, then halved their runtime.</li>
-                    </ul>
-                    <p class="journey-stack">Java · Kotlin · Spring WebFlux · Kafka · MongoDB · Kubernetes · AWS</p></article>
-            </li>
-            <li class="journey-step " id="chapter-4">
-                <div class="journey-date"><span>2018–2021</span><small>CHAPTER 04</small></div>
-                <article class="journey-card"><p class="journey-company">MKCL</p>
-                    <h3>Public services, real deadlines</h3>
-                    <p class="journey-role">Senior Software Engineer · October 2018–September 2021 · Mumbai</p>
-                    <p>Building MP Vanmitra, a platform for forest-rights applications in Madhya Pradesh, took me from sole developer to team lead. A later project brought a very different challenge: a one-week deadline.</p>
-                    <ul>
-                        <li>Architected its microservices in Go, Java, and Python; the platform supported nearly 200,000 individual and 28,000 community forest-rights titles.
-                        </li>
-                        <li>Owned part of a COVID-19 surveillance portal for Pune that a nine-person team shipped in one week, mapping hotspots and treatment centres.
-                        </li>
-                    </ul>
-                    <p class="journey-stack">Go · Java · Python · Vue.js · Echo · MongoDB · PostgreSQL</p></article>
-            </li>
-            <li class="journey-step " id="chapter-3">
-                <div class="journey-date"><span>2015–2018</span><small>CHAPTER 03</small></div>
-                <article class="journey-card"><p class="journey-company">MKCL</p>
-                    <h3>Behind the scenes of online exams</h3>
-                    <p class="journey-role">Software Engineer · October 2015–October 2018 · Mumbai</p>
-                    <p>Online exams leave a trail of screenshots and recordings. For the MKCL ERA e-learning platform, I built the tools to collect, package, and archive them for proctoring.</p>
-                    <ul>
-                        <li>Built ERA Helper in Go to capture learner screenshots and screen recordings.</li>
-                        <li>Built ERA Archiver to package recordings into 1 GB files and store them in AWS S3 Deep Archive.
-                        </li>
-                        <li>Maintained the platform: an Electron client with local centre servers syncing from HQ across AWS and on-premises.</li>
-                    </ul>
-                    <p class="journey-stack">Go · Echo · Vue.js · Electron · MongoDB · AWS</p></article>
-            </li>
-            <li class="journey-step " id="chapter-2">
-                <div class="journey-date"><span>2014–2015</span><small>CHAPTER 02</small></div>
-                <article class="journey-card"><p class="journey-company">MKCL</p>
-                    <h3>The first production systems</h3>
-                    <p class="journey-role">Trainee Software Engineer · October 2014–October 2015 · Pune</p>
-                    <p>My career began with the Saksham Haryana Education Portal, launched in April 2015. I delivered its employee registration, promotion and transfer, and timetable modules.</p>
-                    <ul>
-                        <li>The platform manages the yearly lifecycle of about 100,000 students and up to 200,000 employees.
-                        </li>
-                    </ul>
-                    <p class="journey-stack">Java · Spring MVC · JSP · MySQL</p></article>
-            </li>
-            <li class="journey-step " id="chapter-1">
-                <div class="journey-date"><span>2007–2014</span><small>CHAPTER 01</small></div>
-                <article class="journey-card"><p class="journey-company">Education</p>
-                    <h3>Where it started</h3>
-                    <ul>
-                        <li>B.E. Computer Engineering, University of Mumbai · 2007–2013</li>
-                        <li>PG-DAC, CDAC Navi Mumbai · 2014</li>
-                    </ul>
-</article>
+                    <p th:if="${chapter.stack != null}" class="journey-stack" th:text="${chapter.stack}"></p>
+                </article>
             </li>
         </ol>
     </section>

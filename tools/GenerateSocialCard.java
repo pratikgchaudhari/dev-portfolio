@@ -1,10 +1,10 @@
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import javax.imageio.ImageIO;
 
 // Run from the project directory: java tools/GenerateSocialCard.java [name] [domain]
 class GenerateSocialCard {

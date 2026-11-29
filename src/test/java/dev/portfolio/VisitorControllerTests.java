@@ -1,26 +1,47 @@
 package dev.portfolio;
 
-import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import jakarta.servlet.http.Cookie;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 class VisitorControllerTests extends DatabaseTestSupport {
-    static final String ARTICLE = "/blog/generics-in-java";
+    @TempDir
+    static Path fixtureContent;
+
+    @DynamicPropertySource
+    static void fixtureContentDirectory(DynamicPropertyRegistry registry) {
+        registry.add("portfolio.content-dir", () -> fixtureContent.toString());
+    }
+
+    @BeforeEach
+    void writeFixtureArticle() throws Exception {
+        Files.writeString(
+                fixtureContent.resolve("fixture-article.md"),
+                "---\ntitle: Fixture article\ndate: 2020-01-01\nsummary: A test article\n---\nBody");
+    }
+
+    static final String ARTICLE = "/blog/fixture-article";
+
     @Autowired
     MockMvc mvc;
+
     @Autowired
     JdbcTemplate jdbc;
 
@@ -36,7 +57,8 @@ class VisitorControllerTests extends DatabaseTestSupport {
                 .andExpect(jsonPath("$.visitors").value(1))
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(header().string("X-Robots-Tag", "noindex"))
-                .andReturn().getResponse();
+                .andReturn()
+                .getResponse();
         var cookie = response.getCookie(VisitorIdentity.COOKIE);
         assertThat(cookie).isNotNull();
         assertThat(cookie.isHttpOnly()).isTrue();
@@ -46,8 +68,10 @@ class VisitorControllerTests extends DatabaseTestSupport {
 
         for (int i = 0; i < 3; i++) {
             var repeat = mvc.perform(post("/api/visitors").cookie(cookie).header("X-Portfolio-Request", "1"))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.visitors").value(1))
-                    .andReturn().getResponse();
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.visitors").value(1))
+                    .andReturn()
+                    .getResponse();
             // Returning visitors keep their id and get a refreshed cookie lifetime.
             assertThat(repeat.getCookie(VisitorIdentity.COOKIE).getValue()).isEqualTo(cookie.getValue());
         }
@@ -57,11 +81,15 @@ class VisitorControllerTests extends DatabaseTestSupport {
 
     @Test
     void invalidCookiesAreReplacedWithANewVisitor() throws Exception {
-        var response = mvc.perform(post("/api/visitors").cookie(new Cookie(VisitorIdentity.COOKIE, "not-a-uuid"))
+        var response = mvc.perform(post("/api/visitors")
+                        .cookie(new Cookie(VisitorIdentity.COOKIE, "not-a-uuid"))
                         .header("X-Portfolio-Request", "1"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.visitors").value(1))
-                .andReturn().getResponse();
-        assertThat(UUID.fromString(response.getCookie(VisitorIdentity.COOKIE).getValue())).isNotNull();
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.visitors").value(1))
+                .andReturn()
+                .getResponse();
+        assertThat(UUID.fromString(response.getCookie(VisitorIdentity.COOKIE).getValue()))
+                .isNotNull();
     }
 
     @Test
@@ -75,12 +103,12 @@ class VisitorControllerTests extends DatabaseTestSupport {
 
     @Test
     void pageLoadsAndArticleEngagementNeverCountVisitors() throws Exception {
-        for (var route : new String[]{"/", "/blog", "/books", ARTICLE}) {
+        for (var route : new String[] {"/", "/blog", "/books", ARTICLE}) {
             mvc.perform(get(route)).andExpect(status().isOk());
             mvc.perform(head(route)).andExpect(status().isOk());
         }
         var reader = new Cookie(ReaderIdentity.COOKIE, UUID.randomUUID().toString());
-        mvc.perform(post("/api/articles/generics-in-java/views").cookie(reader).header("X-Portfolio-Request", "1"))
+        mvc.perform(post("/api/articles/fixture-article/views").cookie(reader).header("X-Portfolio-Request", "1"))
                 .andExpect(status().isOk());
         assertThat(count()).isZero();
     }
@@ -100,15 +128,21 @@ class VisitorControllerTests extends DatabaseTestSupport {
         for (int i = 0; i < 1233; i++) {
             jdbc.update("INSERT INTO site_visitors (visitor_id, first_seen) VALUES (?, 0)", UUID.randomUUID());
         }
-        for (var route : new String[]{"/", "/blog", "/books", ARTICLE}) {
-            assertThat(page(route)).containsOnlyOnce("data-visitor-count")
-                    .contains("<span data-visitor-count>1,234 visitors</span>",
+        for (var route : new String[] {"/", "/blog", "/books", ARTICLE}) {
+            assertThat(page(route))
+                    .containsOnlyOnce("data-visitor-count")
+                    .contains(
+                            "<span data-visitor-count>1,234 visitors</span>",
                             "<script src=\"/visitors.js\" defer></script>");
         }
     }
 
     private String page(String route) throws Exception {
-        return mvc.perform(get(route)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return mvc.perform(get(route))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
     }
 
     private long count() {

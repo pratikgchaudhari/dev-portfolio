@@ -1,27 +1,32 @@
 package dev.portfolio;
 
+import static org.assertj.core.api.Assertions.*;
+
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
-import java.nio.file.Path;
-import java.time.*;
-import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.Executors;
-import java.util.stream.IntStream;
-
-import static org.assertj.core.api.Assertions.*;
-
 class EngagementServiceTests {
     @TempDir
     Path temp;
+
     JdbcTemplate jdbc;
     EngagementService service;
     MutableClock clock;
@@ -104,12 +109,14 @@ class EngagementServiceTests {
         var reader = UUID.randomUUID();
         var pool = Executors.newFixedThreadPool(8);
         try {
-            var tasks = IntStream.range(0, 32).<Callable<Void>>mapToObj(i -> () -> {
-                service.recordView("article", reader);
-                service.setLiked("article", reader, true);
-                service.recordShare("article", reader);
-                return null;
-            }).toList();
+            var tasks = IntStream.range(0, 32)
+                    .<Callable<Void>>mapToObj(i -> () -> {
+                        service.recordView("article", reader);
+                        service.setLiked("article", reader, true);
+                        service.recordShare("article", reader);
+                        return null;
+                    })
+                    .toList();
             for (var future : pool.invokeAll(tasks)) future.get();
         } finally {
             pool.shutdownNow();
@@ -121,13 +128,15 @@ class EngagementServiceTests {
     void concurrentReadersDoNotLoseUpdates() throws Exception {
         var pool = Executors.newFixedThreadPool(8);
         try {
-            var tasks = IntStream.range(0, 24).<Callable<Void>>mapToObj(i -> () -> {
-                var reader = UUID.randomUUID();
-                service.recordView("article", reader);
-                service.setLiked("article", reader, true);
-                service.recordShare("article", reader);
-                return null;
-            }).toList();
+            var tasks = IntStream.range(0, 24)
+                    .<Callable<Void>>mapToObj(i -> () -> {
+                        var reader = UUID.randomUUID();
+                        service.recordView("article", reader);
+                        service.setLiked("article", reader, true);
+                        service.recordShare("article", reader);
+                        return null;
+                    })
+                    .toList();
             for (var future : pool.invokeAll(tasks)) future.get();
         } finally {
             pool.shutdownNow();
@@ -156,9 +165,10 @@ class EngagementServiceTests {
         var reader = UUID.randomUUID();
         jdbc.execute("ALTER TABLE article_stats ADD CONSTRAINT no_views CHECK (views = 0)");
         assertThatThrownBy(() -> service.recordView("article", reader))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+                .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(service.stats("article", reader).views()).isZero();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM article_visits", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM article_visits", Long.class))
+                .isZero();
         jdbc.execute("ALTER TABLE article_stats DROP CONSTRAINT no_views");
         assertThat(service.recordView("article", reader).views()).isEqualTo(1);
     }
