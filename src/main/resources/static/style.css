@@ -1095,26 +1095,46 @@ h2 {
     color: var(--muted);
 }
 
+/* The heading fills the left column, so the section lines up with the hero and timeline. */
 .about {
     padding: 64px 0 80px;
     display: grid;
-    grid-template-columns: 1fr 2fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: 50px;
+    align-items: start;
+}
+
+.about .eyebrow {
+    margin-bottom: 16px;
 }
 
 .about h2 {
     font-size: 36px;
-    margin: 0 0 24px;
-    line-height: 1.3;
+    margin: 0;
+    line-height: 1.25;
+    text-wrap: balance;
 }
 
-.about p:not(.eyebrow) {
+.about-body {
+    /* Line up the first paragraph with the top of the "About" label. */
+    padding-top: 2px;
+}
+
+.about-body p {
     color: var(--muted);
-    max-width: 530px;
+    max-width: 640px;
+    margin: 0 0 18px;
 }
 
-.about .eyebrow {
-    padding-top: 9px;
+.about-body p:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+    .about {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
 }
 
 footer.shell {
@@ -1565,7 +1585,7 @@ footer.shell {
 
     .about {
         grid-template-columns: 1fr;
-        gap: 12px;
+        gap: 20px;
         padding: 40px 0;
     }
 
