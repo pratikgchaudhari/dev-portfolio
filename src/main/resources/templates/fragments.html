@@ -73,11 +73,18 @@
     <a class="action-link" href="https://www.linkedin.com/in/pratik-chaudhari-71ba37a1/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
 </nav>
 <footer th:fragment="footer" class="shell">
-    <span>© <span th:text="${#dates.year(#dates.createNow())}"></span> <span th:text="${name}"></span></span>
+    <div class="footer-meta">
+        <span>© <span th:text="${#dates.year(#dates.createNow())}"></span> <span th:text="${name}"></span></span>
+        <span class="visitor-count" th:if="${visitorCount != null}" title="Unique visitors to this site">
+            <span class="visitor-separator" aria-hidden="true">·</span>
+            <span data-visitor-count th:text="${#numbers.formatInteger(visitorCount, 1, 'COMMA') + (visitorCount == 1 ? ' visitor' : ' visitors')}"></span>
+        </span>
+    </div>
     <div th:if="${page != 'home'}" class="footer-social">
         <span class="link-label">Social profiles</span>
         <nav th:replace="~{fragments :: socialLinks}"></nav>
     </div>
+    <script th:if="${visitorCount != null}" src="/visitors.js" defer></script>
 </footer>
 <svg th:fragment="shareIcon" class="stat-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>

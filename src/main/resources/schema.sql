@@ -19,3 +19,9 @@ CREATE TABLE IF NOT EXISTS article_visits (
     PRIMARY KEY (slug, reader_id)
 );
 CREATE INDEX IF NOT EXISTS visits_expiry ON article_visits(viewed_at);
+
+-- Site-wide unique visitors, tracked independently of article engagement.
+CREATE TABLE IF NOT EXISTS site_visitors (
+    visitor_id UUID PRIMARY KEY,
+    first_seen BIGINT NOT NULL
+);

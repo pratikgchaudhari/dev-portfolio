@@ -19,6 +19,7 @@ public class PageController {
     private final EngagementService engagement;
     private final ReaderIdentity readers;
     private final SeoService seo;
+    private final VisitorService visitors;
     @Value("${portfolio.name}")
     private String name;
     @Value("${portfolio.role}")
@@ -28,6 +29,7 @@ public class PageController {
 
     public PageController(BlogService blog, BooksService books,
                           EngagementService engagement, ReaderIdentity readers, SeoService seo,
+                          VisitorService visitors,
                           @Value("${portfolio.posts-per-page:6}") int postsPerPage) {
         if (postsPerPage < 1) {
             throw new IllegalArgumentException("portfolio.posts-per-page must be at least 1");
@@ -38,6 +40,7 @@ public class PageController {
         this.engagement = engagement;
         this.readers = readers;
         this.seo = seo;
+        this.visitors = visitors;
     }
 
     @ModelAttribute
@@ -47,10 +50,15 @@ public class PageController {
         model.addAttribute("bio", bio);
     }
 
+    private void footer(Model model) {
+        model.addAttribute("visitorCount", visitors.count());
+    }
+
     @GetMapping("/")
     String home(Model model) {
         model.addAttribute("page", "home");
         model.addAttribute("seo", seo.home());
+        footer(model);
         return "home";
     }
 
@@ -84,6 +92,7 @@ public class PageController {
         model.addAttribute("page", "blog");
         model.addAttribute("seo", query.isEmpty() ? seo.writing(requestedPage, totalPages, posts.subList(from, to))
                 : seo.search(query, requestedPage));
+        footer(model);
         return "blog";
     }
 
@@ -97,6 +106,7 @@ public class PageController {
         model.addAttribute("shelf", books.shelf());
         model.addAttribute("page", "books");
         model.addAttribute("seo", seo.books());
+        footer(model);
         return "books";
     }
 
@@ -111,6 +121,7 @@ public class PageController {
         model.addAttribute("relatedPosts", article.relatedPosts());
         model.addAttribute("page", "blog");
         model.addAttribute("seo", seo.article(post));
+        footer(model);
         return "post";
     }
 }

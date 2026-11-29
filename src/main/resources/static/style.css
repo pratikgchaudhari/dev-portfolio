@@ -328,6 +328,19 @@ h1 em {
     border-color: var(--blue)
 }
 
+.footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px
+}
+
+.visitor-count {
+    display: inline-flex;
+    gap: 8px;
+    font-variant-numeric: tabular-nums
+}
+
 .footer-social {
     display: flex;
     flex-wrap: wrap;

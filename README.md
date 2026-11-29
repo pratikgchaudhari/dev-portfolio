@@ -144,6 +144,14 @@ Startup automatically adds the share counter to existing databases, preserving v
 
 The API uses `GET /api/articles/{slug}/stats`, `POST /api/articles/{slug}/views`, `POST /api/articles/{slug}/shares` (no body), and `PUT /api/articles/{slug}/like` with JSON `{"liked": true}` or `{"liked": false}`. Stats responses include `views`, `likes`, `shares`, and `liked`. Writes require the reader cookie and `X-Portfolio-Request: 1`; the browser gets its cookie by opening an article. Like writes are idempotent, while each accepted share request increments the total once. Transactions serialize updates per article. Tests use isolated H2 databases and do not change production counts.
 
+## Site visitors
+
+The footer on the home, Writing, Bookshelf, and article pages shows the number of unique visitors to the site, for example "1,234 visitors". Each browser counts once, ever. It is identified by its own random, HttpOnly, SameSite `portfolio_visitor` cookie, which lasts a year and is refreshed on each visit. This is separate from the article reader cookie. Clearing cookies or using another browser counts as a new visitor, so the total is an anonymous estimate, not verified unique people. No IP addresses or other personal data are stored.
+
+`visitors.js` records the visit with `POST /api/visitors` (no body, `X-Portfolio-Request: 1` required). The response is `{"visitors": total}` and updates the footer. It runs only in a visible tab with JavaScript, so crawlers, link previews, prefetches, HEAD requests, and plain page loads are not counted. After a successful request, the script skips further requests for the rest of the browser session. Without JavaScript, the footer still shows the saved total.
+
+Visitors are stored in the `site_visitors` table (visitor id and first-visit time) in the same `data/engagement` database, and are tracked independently of article views, likes, and shares: recording one never changes the other. Startup creates the table in existing databases without touching article data. Counts start at zero when this feature is deployed.
+
 ## Structure
 
 - `src/main/java/dev/portfolio`: controllers, post model, Markdown reader
