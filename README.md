@@ -65,6 +65,25 @@ The filename becomes `/blog/my-first-post`. Use lowercase letters, numbers, and 
 
 Raw HTML is escaped and unsafe URL schemes are removed by the Markdown renderer. Only rendered Markdown is inserted as HTML; metadata uses escaped template output. Images can be placed in `src/main/resources/static/images` and referenced as `/images/example.png` (rebuild the JAR for new static assets).
 
+### Article images
+
+Put an article's images in a folder named after its slug, next to the Markdown file, and reference them by file name:
+
+```text
+content/posts/
+├── my-first-post.md
+└── my-first-post/
+    └── diagram.png
+```
+
+```markdown
+![Request flow through the cache](diagram.png)
+```
+
+A bare file name (or `./diagram.png`) points to the article's own folder and renders as `/images/posts/my-first-post/diagram.png`; that absolute form also works, including for showing another published article's image. Like the Markdown files, images are read from disk, so adding or replacing one needs no rebuild or redeployment. Copy the folder to the server's content directory along with the `.md` file.
+
+Only `.png`, `.jpg`, `.jpeg`, `.gif`, and `.webp` files directly inside a published article's folder are served. Markdown files, other file types, nested folders, and images of drafts or future-dated posts return 404. Responses can be cached for an hour and are then revalidated, so a replaced image shows up within the hour. `mvn verify` checks that every referenced image exists, uses a supported type, and belongs to a published article, and that every folder matches an article.
+
 Fenced code blocks that name a language (for example ` ```java `, ` ```jsx `, ` ```bash `, ` ```yaml `) get syntax highlighting in the browser. Blocks without a language, or with one the highlighter does not know, keep the plain code style; the language is never guessed. The highlighter is [highlight.js](https://highlightjs.org/) 11.11.1 (BSD-3-Clause), served locally from `src/main/resources/static/vendor/highlight/` with its common languages plus `properties` and `dockerfile`. `code-highlight.js` loads it only on articles that contain a tagged code block. Token colors are the `--code-*` variables in `style.css`. Without JavaScript, code remains readable with the plain style.
 
 ## Related articles ("Also see")

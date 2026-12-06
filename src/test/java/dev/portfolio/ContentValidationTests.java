@@ -7,8 +7,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,49 @@ class ContentValidationTests {
         assertThat(broken)
                 .as("related: entries must use existing article slugs")
                 .isEmpty();
+    }
+
+    @Test
+    void localArticleImagesExistAndArePublished() {
+        var posts = new BlogService(POSTS.toString()).posts();
+        Set<String> published = posts.stream().map(Post::slug).collect(Collectors.toSet());
+        var image = Pattern.compile("<img src=\"" + ArticleImages.URL_PREFIX + "([^\"/]+)/([^\"/]+)\"");
+        var problems = new ArrayList<String>();
+        for (var post : posts) {
+            var match = image.matcher(post.html());
+            while (match.find()) {
+                String slug = match.group(1), file = match.group(2);
+                String reference = post.slug() + " -> " + ArticleImages.url(slug, file);
+                if (!ArticleImages.IMAGE_FILE.matcher(file).matches()) {
+                    problems.add(reference + " (use .png, .jpg, .jpeg, .gif, or .webp)");
+                } else if (!published.contains(slug)) {
+                    problems.add(reference + " (folder of an unpublished or missing article)");
+                } else if (!Files.isRegularFile(POSTS.resolve(slug).resolve(file))) {
+                    problems.add(reference + " (missing content/posts/" + slug + "/" + file + ")");
+                }
+            }
+        }
+        assertThat(problems).as("article images").isEmpty();
+    }
+
+    @Test
+    void imageFoldersBelongToArticlesAndContainOnlyServableImages() throws Exception {
+        var problems = new ArrayList<String>();
+        try (var folders = Files.list(POSTS)) {
+            for (var folder : folders.filter(Files::isDirectory).toList()) {
+                String slug = folder.getFileName().toString();
+                if (!Files.isRegularFile(POSTS.resolve(slug + ".md"))) {
+                    problems.add(slug + "/ has no matching " + slug + ".md");
+                }
+                try (var files = Files.list(folder)) {
+                    files.map(file -> file.getFileName().toString())
+                            .filter(name ->
+                                    !ArticleImages.IMAGE_FILE.matcher(name).matches())
+                            .forEach(name -> problems.add(slug + "/" + name + " will not be served"));
+                }
+            }
+        }
+        assertThat(problems).as("content/posts image folders").isEmpty();
     }
 
     @Test

@@ -18,6 +18,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.commonmark.ext.gfm.tables.TablesExtension;
+import org.commonmark.node.AbstractVisitor;
 import org.commonmark.node.Image;
 import org.commonmark.node.Link;
 import org.commonmark.node.Node;
@@ -34,7 +35,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class BlogService {
-    static final Pattern SLUG_FILE = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*\\.md");
+    static final Pattern SLUG = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
+    static final Pattern SLUG_FILE = Pattern.compile(SLUG.pattern() + "\\.md");
     private static final int WORDS_PER_MINUTE = 200;
 
     private final Path directory;
@@ -175,6 +177,7 @@ public class BlogService {
                 .distinct()
                 .toList();
         var document = parser.parse(body);
+        resolveLocalImages(slug, document);
         int minutes = Math.max(1, (body.split("\\s+").length + WORDS_PER_MINUTE - 1) / WORDS_PER_MINUTE);
         return new Post(
                 slug,
@@ -186,6 +189,24 @@ public class BlogService {
                 renderer.render(document),
                 related,
                 textRenderer.render(document));
+    }
+
+    /**
+     * Points bare image file names ({@code ![Diagram](diagram.png)} or {@code ./diagram.png}) at the article's own
+     * folder, {@code content/posts/{slug}/}. Absolute paths and URLs are left unchanged.
+     */
+    private static void resolveLocalImages(String slug, Node document) {
+        document.accept(new AbstractVisitor() {
+            @Override
+            public void visit(Image image) {
+                String destination = image.getDestination();
+                String file = destination.startsWith("./") ? destination.substring(2) : destination;
+                if (ArticleImages.IMAGE_FILE.matcher(file).matches()) {
+                    image.setDestination(ArticleImages.url(slug, file));
+                }
+                visitChildren(image);
+            }
+        });
     }
 
     private static String required(Map<String, String> meta, String key) {

@@ -58,6 +58,32 @@ class PortfolioTests extends DatabaseTestSupport {
     }
 
     @Test
+    void bareImageNamesPointToTheArticlesOwnFolder() {
+        var html = new BlogService(temp.toString())
+                .parse(
+                        "hello",
+                        source(
+                                "",
+                                """
+                                ![Bare](diagram.png) ![Dot](./photo.jpg) ![Absolute](/images/posts/other/x.png)
+                                ![Remote](https://example.com/y.png) ![Nested](media/z.png) ![Up](../w.png)
+                                ![Text](notes.txt) [Link](diagram.png)
+                                """))
+                .orElseThrow()
+                .html();
+        assertThat(html)
+                .contains(
+                        "src=\"/images/posts/hello/diagram.png\"",
+                        "src=\"/images/posts/hello/photo.jpg\"",
+                        "src=\"/images/posts/other/x.png\"",
+                        "src=\"https://example.com/y.png\"",
+                        "src=\"media/z.png\"",
+                        "src=\"../w.png\"",
+                        "src=\"notes.txt\"",
+                        "href=\"diagram.png\"");
+    }
+
+    @Test
     void hidesDraftsAndFuturePosts() {
         var service = new BlogService(temp.toString());
         assertThat(service.parse("draft", source("draft: true\n", "Secret"))).isEmpty();
