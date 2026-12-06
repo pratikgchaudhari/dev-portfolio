@@ -1,0 +1,66 @@
+# /etc/nginx/sites-available/notnullpratik.dev
+# Needs /etc/nginx/conf.d/portfolio.conf and /etc/nginx/snippets/portfolio-*.conf from deploy/nginx.
+
+# The Spring Boot app. keepalive reuses connections instead of opening one per request.
+upstream portfolio_app {
+    server 127.0.0.1:8080;
+    keepalive 16;
+}
+
+server {
+    server_name notnullpratik.dev;
+
+    # Security headers, rate limits, and the proxy to the app (replaces the previous "location /" block).
+    include snippets/portfolio-security-headers.conf;
+    include snippets/portfolio-app.conf;
+
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/notnullpratik.dev/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/notnullpratik.dev/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+
+}
+
+# www redirects to the one canonical address, so visitors are not counted twice (separate cookies)
+# and every page has a single URL. The certificate already covers www.notnullpratik.dev.
+server {
+    server_name www.notnullpratik.dev;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    return 301 https://notnullpratik.dev$request_uri;
+
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/notnullpratik.dev/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/notnullpratik.dev/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+}
+
+# Any other name pointed at this server's IP: refuse the HTTPS connection instead of serving the site
+# under that name. (Previously the site above answered every HTTPS request, whatever the host name.)
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    if ($host = www.notnullpratik.dev) {
+        return 301 https://notnullpratik.dev$request_uri;
+    } # managed by Certbot
+
+
+    if ($host = notnullpratik.dev) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    listen 80;
+    server_name notnullpratik.dev www.notnullpratik.dev;
+    return 404; # managed by Certbot
+
+
+
+
+}

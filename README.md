@@ -131,7 +131,7 @@ For editable content outside the image:
 docker run --rm -p 8080:8080 -v portfolio-data:/app/data -v "$PWD/content/posts:/posts:ro" -e CONTENT_DIR=/posts personal-portfolio
 ```
 
-`CONTENT_DIR` overrides the post directory. Keep it on persistent storage and back it up (Git works well). No admin UI is needed: publishing means adding a Markdown file to the server's content folder or redeploying the image with updated content. Use your host's HTTPS/reverse proxy and domain configuration for a public launch. Production deployment to the VPS runs from GitHub Actions; see [Deployment pipeline](#deployment-pipeline).
+`CONTENT_DIR` overrides the post directory. Keep it on persistent storage and back it up (Git works well). No admin UI is needed: publishing means adding a Markdown file to the server's content folder or redeploying the image with updated content. Use your host's HTTPS/reverse proxy and domain configuration for a public launch. Production deployment to the VPS runs from GitHub Actions; see [Deployment pipeline](#deployment-pipeline). The nginx reverse proxy configuration (security headers, rate limits) and how to apply it are in [`deploy/nginx`](deploy/nginx/README.md).
 
 ## Search and sharing
 
