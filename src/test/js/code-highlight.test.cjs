@@ -56,6 +56,11 @@ test('loads the vendored highlighter asynchronously when a tagged block exists',
     assert.equal(appended[0].async, true);
 });
 
+test('leaves Mermaid diagrams to diagrams.js and does not load the highlighter for them', () => {
+    const {appended} = setup(['language-mermaid']);
+    assert.equal(appended.length, 0);
+});
+
 test('highlights only blocks with a known language', () => {
     const {highlighted, load} = setup(['language-jsx', '', 'language-unknownlang', 'language-java']);
     load();

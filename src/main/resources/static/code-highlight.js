@@ -3,9 +3,11 @@
 
     // Progressive enhancement: without JavaScript, code blocks keep their plain styling.
     const languageClass = /(?:^|\s)language-([\w+#.-]+)/;
-    const blocks = Array.from(document.querySelectorAll('.prose pre > code')).filter(code =>
-        languageClass.test(code.className)
-    );
+    // Mermaid blocks are diagrams, drawn by diagrams.js, not code to highlight.
+    const blocks = Array.from(document.querySelectorAll('.prose pre > code')).filter(code => {
+        const match = languageClass.exec(code.className);
+        return match !== null && match[1] !== 'mermaid';
+    });
     if (blocks.length === 0) return;
 
     function highlight() {

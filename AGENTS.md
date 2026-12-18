@@ -32,7 +32,7 @@ CI (`.github/workflows/main.yml`) runs `npm run format:check`, `npm test`, and `
 - Every push to `main` runs CI and then deploys to the VPS. The deploy copies **only the JAR**; `content/` lives on the server separately and is published by copying files, without a deploy.
 - So anything read from `content/` (posts, article images, `books.json`) updates live without a rebuild, but a **new kind of file under `content/` must be copied to the server before** code that needs it is deployed. Data that ships with code goes in `src/main/resources` (e.g. the career timeline, `experience.json`).
 - The deploy script swaps the JAR, health-checks it, and rolls back automatically; it uses only two whitelisted `sudo` commands (`install` of the release JAR, `systemctl restart notnullpratik`). Do not add other privileged commands.
-- nginx in front of the app is versioned in `deploy/nginx` (mirrors the live server). Its Content-Security-Policy allows only same-origin resources plus Google Fonts: loading anything from a new origin (script, image, embed) requires updating `deploy/nginx/snippets/portfolio-security-headers.conf` and the server. Rate limits there cover `/api/`.
+- nginx in front of the app is versioned in `deploy/nginx` (mirrors the live server). Its Content-Security-Policy allows only same-origin resources plus Google Fonts: loading anything from a new origin (script, image, embed) requires updating `deploy/nginx/snippets/portfolio-security-headers.conf` and the server. Rate limits there cover `/api/`. Inline styles are blocked too (`style-src 'self'`): `diagrams.js` moves Mermaid's inline SVG styles into the CSSOM, which the policy allows.
 
 ## Architecture
 

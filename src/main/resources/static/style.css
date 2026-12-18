@@ -1356,6 +1356,19 @@ footer.shell {
     max-width: 100%;
     height: auto;
 }
+.prose .diagram {
+    margin: 28px 0;
+    padding: 24px;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    text-align: center;
+}
+.prose .diagram svg {
+    max-width: 100%;
+    height: auto;
+}
 
 /* Tables scroll sideways instead of squeezing columns; edge shadows hint at hidden columns. */
 .prose table {

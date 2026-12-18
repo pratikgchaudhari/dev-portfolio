@@ -27,7 +27,7 @@ npm ci && npm test        # JavaScript tests (Node.js 18+); npm ci is only neede
 npm run format:check      # Prettier check for JavaScript and CSS
 ```
 
-Fix formatting with `mvn spotless:apply` (Java, palantir-java-format) and `npm run format` (JavaScript and CSS, Prettier). `.editorconfig` sets the basics for any editor. Thymeleaf templates and the vendored highlight.js are not auto-formatted.
+Fix formatting with `mvn spotless:apply` (Java, palantir-java-format) and `npm run format` (JavaScript and CSS, Prettier). `.editorconfig` sets the basics for any editor. Thymeleaf templates and the vendored highlight.js and Mermaid are not auto-formatted.
 
 `ContentValidationTests` checks the real `content/` folder and the bundled career timeline: every post filename is a valid slug, every published post parses, every `related:` entry points to an existing article, and every book has a title and an HTTPS link. A broken article therefore fails the build instead of the live site.
 
@@ -85,6 +85,8 @@ A bare file name (or `./diagram.png`) points to the article's own folder and ren
 Only `.png`, `.jpg`, `.jpeg`, `.gif`, and `.webp` files directly inside a published article's folder are served. Markdown files, other file types, nested folders, and images of drafts or future-dated posts return 404. Responses can be cached for an hour and are then revalidated, so a replaced image shows up within the hour. `mvn verify` checks that every referenced image exists, uses a supported type, and belongs to a published article, and that every folder matches an article.
 
 Fenced code blocks that name a language (for example ` ```java `, ` ```jsx `, ` ```bash `, ` ```yaml `) get syntax highlighting in the browser. Blocks without a language, or with one the highlighter does not know, keep the plain code style; the language is never guessed. The highlighter is [highlight.js](https://highlightjs.org/) 11.11.1 (BSD-3-Clause), served locally from `src/main/resources/static/vendor/highlight/` with its common languages plus `properties` and `dockerfile`. `code-highlight.js` loads it only on articles that contain a tagged code block. Token colors are the `--code-*` variables in `style.css`. Without JavaScript, code remains readable with the plain style.
+
+Fenced ` ```mermaid ` blocks are drawn as diagrams and charts (flowcharts, sequence diagrams, pie and XY charts, and every other [Mermaid](https://mermaid.js.org/) type) in the site's palette, and redrawn when the reader switches between light and dark mode. The library is Mermaid 13.0.0 (MIT; bundled third-party notices in `THIRD_PARTY_NOTICES`), served locally from `src/main/resources/static/vendor/mermaid/`; `diagrams.js` loads it only on articles that contain a Mermaid block. The Content-Security-Policy (`style-src 'self'`) blocks the inline `<style>` elements and `style` attributes in Mermaid's SVG, so `diagrams.js` applies them through the CSSOM instead (constructed stylesheets and `element.style`), which the policy allows; do not insert Mermaid's SVG markup directly. A diagram with a syntax error, a browser without constructable stylesheets, or a page without JavaScript shows the Mermaid source as a plain code block.
 
 ## Related articles ("Also see")
 
