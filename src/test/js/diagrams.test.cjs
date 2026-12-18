@@ -80,13 +80,6 @@ function setup(sources, {className = 'language-mermaid', constructable = true, f
                     node.children = children;
                 }
             };
-            if (tag === 'template') {
-                Object.defineProperty(node, 'innerHTML', {
-                    set: markup => {
-                        node.content = element('fragment', {children: markup ? [svgFor(markup)] : []});
-                    }
-                });
-            }
             created.push(node);
             return node;
         },
@@ -106,9 +99,17 @@ function setup(sources, {className = 'language-mermaid', constructable = true, f
     };
     const window = {};
     const palette = {'--surface': '#fff', '--ink': '#17202c', '--blue': '#264beb'};
+    const parses = [];
     const context = {
         document,
         window,
+        // Mermaid's markup must be parsed in a separate document, where the page's CSP is not enforced.
+        DOMParser: class {
+            parseFromString(markup, type) {
+                parses.push(type);
+                return {body: element('body', {children: [svgFor(markup)]})};
+            }
+        },
         getComputedStyle: () => ({getPropertyValue: name => palette[name] ?? '', fontFamily: 'DM Sans'}),
         MutationObserver: class {
             constructor(callback) {
@@ -135,7 +136,7 @@ function setup(sources, {className = 'language-mermaid', constructable = true, f
         observers.forEach(observer => observer.callback());
         await settle();
     };
-    return {appended, configs, document, observers, pres, load, switchTheme};
+    return {appended, configs, created, document, observers, parses, pres, load, switchTheme};
 }
 
 test('does not load Mermaid when the article has no Mermaid block', () => {
@@ -175,8 +176,13 @@ test('renders strictly with the site palette and replaces each block with a figu
 });
 
 test('moves inline styles into the CSSOM so the Content-Security-Policy allows them', async () => {
-    const {document, pres, load} = setup(['graph LR']);
+    const {created, document, parses, pres, load} = setup(['graph LR']);
     await load();
+    assert.deepEqual(parses, ['text/html']);
+    assert.equal(
+        created.some(node => node.tag === 'template'),
+        false
+    );
     const svg = pres[0].parentElement.replacedWith.children[0];
     assert.equal(svg.adopted, true);
     assert.equal(svg.querySelectorAll('style').length, 0);

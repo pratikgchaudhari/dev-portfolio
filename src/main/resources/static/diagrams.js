@@ -73,12 +73,13 @@
         };
     }
 
-    // Builds the diagram from Mermaid's SVG markup without letting the browser parse its inline styles:
+    // Builds the diagram from Mermaid's SVG markup without letting the page apply its inline styles:
     // <style> text becomes a constructed stylesheet and style attributes are set through element.style.
+    // The markup is parsed by DOMParser, whose documents do not enforce the page's policy; parsing it into
+    // a <template> or innerHTML would log a CSP violation for every style attribute.
     function mount(diagram, markup) {
-        const template = document.createElement('template');
-        template.innerHTML = markup;
-        const svg = template.content.querySelector('svg');
+        const parsed = new DOMParser().parseFromString(markup, 'text/html');
+        const svg = parsed.body.querySelector('svg');
         if (!svg) throw new Error('Mermaid returned no SVG');
         const sheets = Array.from(svg.querySelectorAll('style')).map(style => {
             const sheet = new CSSStyleSheet();
